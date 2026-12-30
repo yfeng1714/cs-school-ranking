@@ -24,11 +24,16 @@ const en = {
   keysNext: "↓ for the next one",
   public: "Public",
   private: "Private",
-  lede: (schools: number, votes: number) =>
+  lede: (schools: number, votes: number, voters: number) =>
     votes === 0
       ? `${schools} schools, no votes yet. Everyone starts at 0.`
-      : `${schools} schools, ${votes === 1 ? "1 vote" : `${votes.toLocaleString("en")} votes`}. Picked is +1, passed over is −1.`,
+      : `${schools} schools, ${votes === 1 ? "1 vote" : `${votes.toLocaleString("en")} votes`} from ${voters === 1 ? "1 person" : `${voters.toLocaleString("en")} people`}. Picked is +1, passed over is −1.`,
+  openSchool: "Open a school to see how it does against each of the others.",
   columns: { rank: "Rank", school: "School", score: "Score", record: "Won / lost", rate: "Win rate" },
+  versus: "Head to head",
+  versusLede: (ahead: number, tied: number, behind: number) =>
+    `Ahead of ${ahead} ${ahead === 1 ? "school" : "schools"}, tied with ${tied}, behind ${behind}. Listed in ranking order. Each pair has only a few votes so far, so one matchup can easily flip.`,
+  noVotes: "No votes yet",
 };
 
 const zh: Omit<typeof en, "description"> = {
@@ -51,11 +56,16 @@ const zh: Omit<typeof en, "description"> = {
   keysNext: "↓ 下一组",
   public: "公立",
   private: "私立",
-  lede: (schools, votes) =>
+  lede: (schools, votes, voters) =>
     votes === 0
       ? `${schools} 所学校，还没有人投票，都从 0 分开始。`
-      : `${schools} 所学校，${votes.toLocaleString("en")} 张有效票。被选中 +1，没被选中 −1。`,
+      : `${schools} 所学校，${voters.toLocaleString("en")} 人投了 ${votes.toLocaleString("en")} 张有效票。被选中 +1，没被选中 −1。`,
+  openSchool: "点开一所学校，看它对其他每一所的胜负。",
   columns: { rank: "名次", school: "学校", score: "分数", record: "胜 / 负", rate: "胜率" },
+  versus: "对战成绩",
+  versusLede: (ahead, tied, behind) =>
+    `领先 ${ahead} 所，打平 ${tied} 所，落后 ${behind} 所。按对方名次排列。目前每一对的票数还不多，单看一对很容易翻盘。`,
+  noVotes: "还没有票",
 };
 
 export const text = { en, zh };

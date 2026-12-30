@@ -31,6 +31,8 @@ pnpm typecheck
 | 学校名单、简称、颜色 | `src/lib/schools.ts` |
 | 抽对决、记票、算分、每日上限 | `src/lib/voting.ts` |
 | 数据库唯一的一张表 | `schema.sql` |
+| 学校页 | `src/components/school-record.tsx` |
+| 分享链接时的预览图 | `src/lib/card.tsx` |
 | 投票界面 | `src/components/vote.tsx` |
 | 中英文文案 | `src/lib/text.ts`，长文在 `src/app/about/page.tsx` |
 
@@ -42,7 +44,7 @@ pnpm typecheck
 
 - 选中 +1，另一所 −1，跳过不变。分数每次从票里现算，不另外存。
 - 每人 24 小时 100 组，跳过也算。刷新不换学校。
-- 访客靠 cookie 认，清掉就能再投 100 组，所以同一网络 24 小时最多 300 票计入榜单，跳过也算。
+- 访客靠 cookie 认，清掉就能再投 100 组，所以同一网络 24 小时最多 500 票计入榜单，跳过也算。
 - 发出对决后半秒内就投的票不计入。不计入的票照样记录，但不算分。
 - 匿名投票挡不住铁了心刷票的人（清 cookie 就是新访客）。发现刷票就把那批票标成不算，不要删行，例如：
 

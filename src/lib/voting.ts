@@ -8,9 +8,9 @@ export const DAILY_LIMIT = 100;
 /**
  * 同一网络 24 小时内计入榜单的上限，跳过也算。
  * 访客靠 cookie 认，清掉就能再投 100 组，真正拦住换身份的是这一条。
- * 留了三个人的量，因为室友会共用一个 IP。
+ * 留了五个人的量，因为室友会共用一个 IP。
  */
-export const IP_DAILY_LIMIT = 300;
+export const IP_DAILY_LIMIT = 500;
 /** 从发出一组到选定，短于这个秒数的不计入。首日两万多票里，真人几乎没有快过 0.5 秒的，脚本是 0.1–0.3 秒。 */
 export const MIN_SECONDS = 0.5;
 
@@ -35,6 +35,13 @@ export interface Standing {
   school: School;
   rank: number;
   score: number;
+  wins: number;
+  losses: number;
+}
+
+export interface HeadToHead {
+  school: School;
+  rank: number;
   wins: number;
   losses: number;
 }
@@ -121,7 +128,9 @@ export async function castVote(
 }
 
 /** 被选中 +1，没被选中 −1，跳过不变。同分同名次，同分内按胜率，再按校名。 */
-export async function getStandings(db: Db): Promise<{ standings: Standing[]; votes: number }> {
+export async function getStandings(
+  db: Db,
+): Promise<{ standings: Standing[]; votes: number; voters: number }> {
   const rows = await db.query<{ school: string; wins: number; losses: number }>(
     `select school, sum(win)::int as wins, sum(1 - win)::int as losses from (
        select left_school as school, (choice = 'left')::int as win from ballot
@@ -147,7 +156,36 @@ export async function getStandings(db: Db): Promise<{ standings: Standing[]; vot
     if (index === 0 || row.score !== sorted[index - 1]!.score) rank = index + 1;
     return { ...row, rank };
   });
-  return { standings, votes: rows.reduce((sum, row) => sum + row.wins, 0) };
+  const [people] = await db.query<{ voters: number }>(
+    `select count(distinct visitor)::int as voters from ballot
+     where counted and choice in ('left', 'right')`,
+  );
+  return {
+    standings,
+    votes: rows.reduce((sum, row) => sum + row.wins, 0),
+    voters: people?.voters ?? 0,
+  };
+}
+
+/** 一所学校对其他每一所的胜负，按对方的名次排。 */
+export async function getRecords(db: Db, slug: string, standings: Standing[]): Promise<HeadToHead[]> {
+  const rows = await db.query<{ opponent: string; wins: number; losses: number }>(
+    `select opponent, sum(win)::int as wins, sum(1 - win)::int as losses from (
+       select right_school as opponent, (choice = 'left')::int as win from ballot
+         where counted and choice in ('left', 'right') and left_school = $1
+       union all
+       select left_school, (choice = 'right')::int from ballot
+         where counted and choice in ('left', 'right') and right_school = $1
+     ) games group by opponent`,
+    [slug],
+  );
+  const tally = new Map(rows.map((row) => [row.opponent, row]));
+  return standings
+    .filter(({ school }) => school.slug !== slug)
+    .map(({ rank, school }) => {
+      const { losses, wins } = tally.get(school.slug) ?? { losses: 0, wins: 0 };
+      return { losses, rank, school, wins };
+    });
 }
 
 export function winRate({ wins, losses }: { wins: number; losses: number }): number {

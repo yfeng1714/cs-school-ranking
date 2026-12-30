@@ -9,6 +9,7 @@ import { schools } from "@/lib/schools";
 import {
   castVote,
   DAILY_LIMIT,
+  getRecords,
   getStandings,
   IP_DAILY_LIMIT,
   nextBallot,
@@ -98,6 +99,25 @@ describe("投票", () => {
     const ballotId = inserted.rows[0]!.id;
     const result = await castVote(db, { ballotId, choice: "right", ipKey: null, visitor });
     expect(result).toMatchObject({ leftVotes: 1, rightVotes: 2 });
+  });
+
+  it("学校页：左右两边的胜负合在一起，不计入的票不算", async () => {
+    await pg.query(
+      `insert into ballot (visitor, left_school, right_school, choice, voted_at, counted) values
+         ($1, 'mit', 'cmu', 'left', now(), true),
+         ($1, 'cmu', 'mit', 'left', now(), true),
+         ($1, 'cmu', 'mit', 'right', now(), true),
+         ($1, 'mit', 'cmu', 'skip', now(), true),
+         ($1, 'mit', 'cmu', 'left', now(), false),
+         ($2, 'yale', 'cmu', 'left', now(), true)`,
+      [randomUUID(), randomUUID()],
+    );
+    const { standings, voters } = await getStandings(db);
+    const records = await getRecords(db, "mit", standings);
+    expect(voters).toBe(2);
+    expect(records).toHaveLength(schools.length - 1);
+    expect(records.find((row) => row.school.slug === "cmu")).toMatchObject({ losses: 1, wins: 2 });
+    expect(records.find((row) => row.school.slug === "yale")).toMatchObject({ losses: 0, wins: 0 });
   });
 
   it("到每日上限就不再发", async () => {

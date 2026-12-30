@@ -1,3 +1,4 @@
+import { Analytics } from "@vercel/analytics/next";
 import type { Metadata } from "next";
 import { Archivo } from "next/font/google";
 import type { ReactNode } from "react";
@@ -9,7 +10,11 @@ import "./globals.css";
 
 const archivo = Archivo({ axes: ["wdth"], subsets: ["latin"], variable: "--font-latin" });
 
-export const metadata: Metadata = { description: text.en.description };
+export const metadata: Metadata = {
+  description: text.en.description,
+  openGraph: { description: text.en.description, title: text.en.site },
+  twitter: { card: "summary_large_image" },
+};
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
@@ -18,6 +23,8 @@ export default function RootLayout({ children }: { children: ReactNode }) {
       <body>
         <script dangerouslySetInnerHTML={{ __html: langScript }} />
         {children}
+        {/* 只匿名统计访客和来源。数字在 Vercel 项目的 Analytics 里看 */}
+        <Analytics />
       </body>
     </html>
   );

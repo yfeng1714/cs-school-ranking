@@ -6,7 +6,14 @@ import { text } from "@/lib/text";
 
 import { setLang, useLang } from "./lang";
 
-export function Header({ path }: { path: "/" | "/ranking" | "/about" }) {
+export function Header({
+  path,
+  title,
+}: {
+  path: "/" | "/ranking" | "/about";
+  /** 不在导航里的页面自己给标题，path 填它的上一级 */
+  title?: string;
+}) {
   const lang = useLang();
   const t = text[lang];
   const links = [
@@ -14,7 +21,7 @@ export function Header({ path }: { path: "/" | "/ranking" | "/about" }) {
     ["/ranking", t.nav.ranking],
     ["/about", t.nav.about],
   ] as const;
-  const here = links.find(([to]) => to === path)![1];
+  const here = title ?? links.find(([to]) => to === path)![1];
   return (
     <header className="top">
       {/* 标题要跟着语言变，所以不用 metadata */}
@@ -26,7 +33,7 @@ export function Header({ path }: { path: "/" | "/ranking" | "/about" }) {
       <nav>
         {links.map(([to, label]) => (
           <Link
-            aria-current={to === path ? "page" : undefined}
+            aria-current={to !== path ? undefined : title ? "true" : "page"}
             href={to}
             key={to}
             prefetch={false}

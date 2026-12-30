@@ -349,6 +349,113 @@ main {
   display: none;
 }
 
+a.board__school {
+  text-decoration: none;
+}
+
+a.board__school:hover span:last-child {
+  text-decoration: underline;
+}
+
+/* 学校页 */
+
+.banner > div {
+  width: min(960px, 100%);
+  margin-inline: auto;
+  padding: 32px 20px;
+}
+
+.banner h1 {
+  font-size: clamp(2.25rem, 9vw, 5rem);
+  font-stretch: 112%;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1;
+}
+
+.banner p {
+  margin: 0;
+}
+
+.banner dl {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 36px;
+  margin: 28px 0 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.banner dt {
+  font-size: 0.875rem;
+}
+
+.banner dd {
+  margin: 0;
+  font-size: 1.75rem;
+  font-weight: 800;
+  line-height: 1.2;
+}
+
+.versus__title {
+  margin: 8px 0 4px;
+  font-size: 1.5rem;
+}
+
+.versus {
+  margin: 0;
+  padding: 0;
+  font-variant-numeric: tabular-nums;
+  list-style: none;
+}
+
+.versus li {
+  display: grid;
+  grid-template-columns: 2ch 160px 3ch 1fr 3ch;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  border-bottom: 1px solid var(--line);
+}
+
+.versus a {
+  padding-block: 8px;
+  line-height: 1.25;
+  text-decoration: none;
+}
+
+.versus a:hover {
+  text-decoration: underline;
+}
+
+.versus :is(.versus__rank, .versus__none, .versus__wins, .versus__losses) {
+  color: var(--soft);
+}
+
+.versus__none {
+  grid-column: 3 / -1;
+}
+
+.versus__wins {
+  text-align: right;
+}
+
+.versus [data-ahead="true"] {
+  color: var(--ink);
+  font-weight: 700;
+}
+
+.versus__bar {
+  display: flex;
+  gap: 3px;
+  height: 14px;
+}
+
+/* 描一圈边，黑色和深蓝在深色模式下才看得见 */
+.versus__bar span {
+  flex-basis: 0;
+  box-shadow: inset 0 0 0 1px light-dark(transparent, #ffffff40);
+}
+
 /* 说明 */
 
 .prose h2 {
@@ -500,6 +607,24 @@ main {
 
   .chip {
     width: auto;
+  }
+
+  .banner > div {
+    padding-block: 24px;
+  }
+
+  .banner dl {
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  .banner dd {
+    font-size: 1.375rem;
+  }
+
+  .versus li {
+    grid-template-columns: 2ch 108px 3ch 1fr 3ch;
+    gap: 8px;
   }
 }
 
