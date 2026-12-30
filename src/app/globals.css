@@ -344,6 +344,11 @@ main {
   font-weight: 700;
 }
 
+/* 竖屏手机放不下单独一列胜负，叠在胜率下面 */
+.narrow {
+  display: none;
+}
+
 /* 说明 */
 
 .prose h2 {
@@ -477,8 +482,14 @@ main {
     display: none;
   }
 
-  .board :is(th, td):nth-child(3) {
-    padding-right: 0;
+  .narrow {
+    display: block;
+    color: var(--soft);
+    font-size: 0.8125rem;
+  }
+
+  .board :is(th, td) {
+    padding-inline: 5px;
   }
 
   .board__school {

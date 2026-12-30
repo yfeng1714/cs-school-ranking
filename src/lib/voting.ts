@@ -5,8 +5,14 @@ import { findSchool, schools, type School } from "./schools";
 
 /** 每个访客 24 小时内能投多少组，跳过也算。 */
 export const DAILY_LIMIT = 100;
-/** 同一网络 24 小时内计入榜单的上限。放得宽，因为整个宿舍楼可能共用一个 IP。 */
-export const IP_DAILY_LIMIT = 1000;
+/**
+ * 同一网络 24 小时内计入榜单的上限，跳过也算。
+ * 访客靠 cookie 认，清掉就能再投 100 组，真正拦住换身份的是这一条。
+ * 留了三个人的量，因为室友会共用一个 IP。
+ */
+export const IP_DAILY_LIMIT = 300;
+/** 从发出一组到选定，短于这个秒数的不计入。首日两万多票里，真人几乎没有快过 0.5 秒的，脚本是 0.1–0.3 秒。 */
+export const MIN_SECONDS = 0.5;
 
 export type Choice = "left" | "right" | "skip";
 
@@ -86,14 +92,14 @@ export async function castVote(
        choice = $3,
        voted_at = now(),
        ip_key = $4,
-       counted = (
+       counted = ($3 = 'skip' or now() - created_at >= make_interval(secs => $6)) and (
          select count(*) < $5 from ballot recent
          where recent.ip_key = $4 and recent.counted
            and recent.voted_at > now() - interval '24 hours'
        )
      where id = $1 and visitor = $2 and choice is null
      returning left_school, right_school, counted`,
-    [input.ballotId, input.visitor, input.choice, input.ipKey, IP_DAILY_LIMIT],
+    [input.ballotId, input.visitor, input.choice, input.ipKey, IP_DAILY_LIMIT, MIN_SECONDS],
   );
   if (!vote) return null;
 

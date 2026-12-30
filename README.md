@@ -40,7 +40,8 @@ The site opens in English. The button in the top right switches to Chinese witho
 
 - The school you pick gets +1 and the other gets −1. Skipping changes nothing. Scores are always computed from the votes.
 - Each visitor gets 100 matchups every 24 hours, skips included. Refreshing doesn't draw new schools.
-- At most 1,000 votes per network count every 24 hours. Votes past that are saved but don't affect the scores.
+- Visitors are recognized by a cookie, so clearing it gives you 100 more. That's why at most 300 votes per network count every 24 hours, skips included.
+- Votes cast within half a second of the matchup being drawn don't count. Votes that don't count are saved but don't affect the scores.
 - There are no accounts, so a determined person can still stuff votes. If that happens, mark those votes as not counted instead of deleting them:
 
 ```sql

@@ -21,8 +21,9 @@ export function Board({ standings, votes }: { standings: Standing[]; votes: numb
             <th className="wide" scope="col">
               {t.columns.record}
             </th>
-            <th className="wide" scope="col">
+            <th scope="col">
               {t.columns.rate}
+              <span className="narrow">{t.columns.record}</span>
             </th>
           </tr>
         </thead>
@@ -44,8 +45,11 @@ export function Board({ standings, votes }: { standings: Standing[]; votes: numb
               <td className="wide">
                 {wins} / {losses}
               </td>
-              <td className="wide">
+              <td>
                 {wins + losses === 0 ? "–" : `${Math.round((wins / (wins + losses)) * 100)}%`}
+                <span className="narrow">
+                  {wins} / {losses}
+                </span>
               </td>
             </tr>
           ))}

@@ -31,6 +31,7 @@ beforeEach(async () => {
 
 async function vote(visitor: string, choice: Choice, ipKey: string | null = null) {
   const ballot = (await nextBallot(db, visitor))!;
+  await pg.query(`update ballot set created_at = now() - interval '2 seconds' where id = $1`, [ballot.id]);
   return { ballot, result: await castVote(db, { ballotId: ballot.id, choice, ipKey, visitor }) };
 }
 
@@ -90,7 +91,8 @@ describe("投票", () => {
     );
     const visitor = randomUUID();
     const inserted = await pg.query<{ id: string }>(
-      `insert into ballot (visitor, left_school, right_school) values ($1, 'cmu', 'mit') returning id`,
+      `insert into ballot (visitor, left_school, right_school, created_at)
+       values ($1, 'cmu', 'mit', now() - interval '2 seconds') returning id`,
       [visitor],
     );
     const ballotId = inserted.rows[0]!.id;
@@ -117,6 +119,17 @@ describe("投票", () => {
     expect((await vote(randomUUID(), "left", "dorm")).result!.counted).toBe(false);
     expect((await vote(randomUUID(), "left", "home")).result!.counted).toBe(true);
     expect((await getStandings(db)).votes).toBe(IP_DAILY_LIMIT + 1);
+  });
+
+  it("快得不像人的票不计入榜单，跳得快没关系", async () => {
+    const visitor = randomUUID();
+    const instant = async (choice: Choice) => {
+      const ballot = (await nextBallot(db, visitor))!;
+      return (await castVote(db, { ballotId: ballot.id, choice, ipKey: "home", visitor }))!.counted;
+    };
+    expect(await instant("left")).toBe(false);
+    expect(await instant("skip")).toBe(true);
+    expect((await getStandings(db)).votes).toBe(0);
   });
 
   it("学校从名单删掉后，旧的那组会换掉", async () => {

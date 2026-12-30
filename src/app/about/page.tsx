@@ -49,7 +49,19 @@ function English() {
       <p>
         You get {DAILY_LIMIT} matchups every 24 hours, skips included. Refreshing won’t draw new
         schools. If one network sends an unusual number of votes in a day, the extra ones don’t
-        count.
+        count, and neither do votes cast faster than a person could choose.
+      </p>
+      <h2>Why +1 and −1?</h2>
+      <p>
+        Opponents are drawn at random, so with enough votes every school faces a similar mix of
+        strong and weak ones, and simple counting gives a fair order. Anyone can check it: a score
+        is wins minus losses.
+      </p>
+      <p>
+        The usual alternative is Bradley–Terry, a model that gives more credit for beating a strong
+        opponent. It helps when some schools get tougher matchups than others, which random draws
+        even out. On about 25,000 votes from the first day, it moved no school by more than three
+        places, so the simpler method stayed.
       </p>
       <h2>Privacy</h2>
       <p>
@@ -81,7 +93,16 @@ function Chinese() {
       </p>
       <p>
         每人 24 小时内可以投 {DAILY_LIMIT}{" "}
-        组，跳过也算一组。刷新页面不会换学校。同一个网络一天内票数过多时，超出的部分不计入榜单。
+        组，跳过也算一组。刷新页面不会换学校。同一个网络一天内票数过多时，超出的部分不计入榜单；快得不像真人在选的票也不计入。
+      </p>
+      <h2>为什么用 +1 和 −1</h2>
+      <p>
+        对手是随机抽的。票数够多以后，每所学校碰到的强校和弱校都差不多，直接加减就能排出合理的顺序。分数就是胜场减负场，谁都能自己验算。
+      </p>
+      <p>
+        另一种常见算法叫
+        Bradley–Terry，赢强校比赢弱校加分更多，适合各家对手强弱相差很大的情况，而随机抽取已经把这个差别抹平了。拿第一天约
+        25,000 票算过一遍，没有一所学校的名次变动超过 3 位，所以用了更好懂的这种。
       </p>
       <h2>隐私</h2>
       <p>
