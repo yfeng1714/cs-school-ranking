@@ -3,6 +3,8 @@ import { Localized } from "@/components/lang";
 import { schools } from "@/lib/schools";
 import { DAILY_LIMIT } from "@/lib/voting";
 
+const REPO = "https://github.com/yfeng1714/cs-school-ranking";
+
 export default function About() {
   return (
     <>
@@ -19,9 +21,9 @@ function English() {
     <>
       <h1>About</h1>
       <p>
-        A side project that asks one question: if you had both computer science offers for undergrad,
-        where would you go? The ranking shows how visitors vote. It doesn’t measure how good a
-        school is, so please don’t choose a college with it.
+        If you had computer science offers from both schools, where would you go? That’s the only
+        question here. The ranking shows how visitors vote. It doesn’t measure how good a school is,
+        so please don’t choose a college with it.
       </p>
       <h2>How it works</h2>
       <p>
@@ -45,6 +47,10 @@ function English() {
         No school listed here runs, sponsors or endorses this site. Names are used only to identify
         the schools, and the colors are approximations.
       </p>
+      <h2>Source code</h2>
+      <p>
+        The site is open source. See the code <a href={REPO}>on GitHub</a>.
+      </p>
     </>
   );
 }
@@ -54,7 +60,7 @@ function Chinese() {
     <>
       <h1>说明</h1>
       <p>
-        一个业余小项目，只问一个问题：两所学校的计算机本科都录取你，你去哪所？榜单只反映来投票的人怎么选，不代表学校的真实水平，别拿它当择校依据。
+        两所学校的 CS 都录取你，你去哪所？这里只问这一个问题。榜单反映的是来投票的人怎么选，不代表学校的真实水平，别拿它当择校依据。
       </p>
       <h2>怎么算</h2>
       <p>
@@ -72,6 +78,10 @@ function Chinese() {
       </p>
       <h2>跟学校的关系</h2>
       <p>本站跟榜上的任何学校都没有关系，也没有得到它们的认可。校名只用来指明是哪所学校，颜色只是接近校色。</p>
+      <h2>源代码</h2>
+      <p>
+        本站开源，代码在 <a href={REPO}>GitHub</a> 上。
+      </p>
     </>
   );
 }

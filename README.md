@@ -1,60 +1,64 @@
-# CS 大学野榜
+# Unofficial CS School Ranking
 
-两份 CS 本科 offer，你去哪所？随机抽两所北美学校，选一所，大家一起投出一个榜。
+English | [中文](README.zh-CN.md)
 
-这里的 CS 是 Computer Science。想找 Counter-Strike 的去[隔壁](https://github.com/yfeng1714/CS-Community-Ranking)。
+Two CS offers. Which one do you take? The site draws two US or Canadian schools at random, you pick one, and everyone's votes become the ranking.
 
-## 本地跑
+**[Vote here](https://cs-school-ranking.vercel.app)**
 
-需要 Node 24 和 pnpm，不用 Docker，也不用装数据库。
+![The voting page with UCLA and UPenn side by side](docs/screenshot.png)
+
+## Run it locally
+
+You need Node 24 and pnpm. There is no Docker or database to set up.
 
 ```bash
 pnpm install
 pnpm dev
 ```
 
-打开 <http://localhost:3000>。票存在 `.data/`，想清空就停掉服务再删掉它。
+Open <http://localhost:3000>. Votes are stored in `.data/`. To clear them, stop the server and delete that folder.
 
 ```bash
 pnpm test
 pnpm typecheck
 ```
 
-## 代码在哪
+## Where things are
 
-| 想改什么 | 文件 |
+| To change | Look in |
 |---|---|
-| 学校名单、简称、颜色 | `src/lib/schools.ts` |
-| 抽对决、记票、算分、每日上限 | `src/lib/voting.ts` |
-| 数据库唯一的一张表 | `schema.sql` |
-| 投票界面 | `src/components/vote.tsx` |
-| 中英文文案 | `src/lib/text.ts`，长文在 `src/app/about/page.tsx` |
+| Schools, short names, colors | `src/lib/schools.ts` |
+| Matchups, votes, scores, daily limits | `src/lib/voting.ts` |
+| The one database table | `schema.sql` |
+| Voting screen | `src/components/vote.tsx` |
+| English and Chinese text | `src/lib/text.ts`, plus `src/app/about/page.tsx` for the long text |
 
-## 语言
+The site opens in English. The button in the top right switches to Chinese without leaving the page, and `/?lang=zh` opens it in Chinese.
 
-默认英文。右上角切换，只换文字不换网址，选择存在浏览器的 localStorage 里。想直接发中文版给别人，用 `/?lang=zh`。
+## Rules
 
-## 规则
-
-- 选中 +1，另一所 −1，跳过不变。分数每次从票里现算，不另外存。
-- 每人 24 小时 100 组，跳过也算。刷新不换学校。
-- 同一网络 24 小时最多 1000 票计入榜单，超出的照样记录，但不算分。
-- 匿名投票挡不住铁了心刷票的人（清 cookie 就是新访客）。发现刷票就把那批票标成不算，不要删行，例如：
+- The school you pick gets +1 and the other gets −1. Skipping changes nothing. Scores are always computed from the votes.
+- Each visitor gets 100 matchups every 24 hours, skips included. Refreshing doesn't draw new schools.
+- At most 1,000 votes per network count every 24 hours. Votes past that are saved but don't affect the scores.
+- There are no accounts, so a determined person can still stuff votes. If that happens, mark those votes as not counted instead of deleting them:
 
 ```sql
-update ballot set counted = false where ip_key = '……';
+update ballot set counted = false where ip_key = '...';
 ```
 
-## 为什么不用校徽
+## Why there are no school logos
 
-校名用来指明是哪所学校，风险很低。校徽是学校的商标，很多学校规定外部使用要先拿许可，有的明说非商业用途也算，比如 [Northwestern](https://www.northwestern.edu/auxiliary-services/trademark-licensing/licensing-policy.html)。所以这里只用校名和接近的校色。
+Names only identify the schools, which carries little risk. Logos are trademarks, and many schools require a license to use them, some even for noncommercial use ([Northwestern](https://www.northwestern.edu/auxiliary-services/trademark-licensing/licensing-policy.html) is one). So the site uses names and colors close to each school's own.
 
-## 上线
+## Deployment
 
-跑在 Vercel 上，票存在 Neon，都是免费档。`DATABASE_URL` 由 Vercel 的 Neon 集成自动填。
+It runs on the free plans of Vercel and Neon. Vercel's Neon integration sets `DATABASE_URL`.
 
-推到 `main` 就自动上线，推其他分支会得到一个预览网址。每次构建先跑测试，再建表（重复跑没有副作用），再打包，见 `package.json` 的 `vercel-build`；任何一步失败都不会发布，线上保持旧版本。
+Pushing to `main` deploys the site, and other branches get a preview URL with their own database branch. Each build runs the tests, creates the table if needed, then builds the site. If any step fails, the live version stays as it was.
 
-预览用的是单独的数据库分支，在预览里投的票不会进真榜单。Neon 免费档最多 10 个分支，满了就去 Neon 删旧的。
+Vercel's free plan is for noncommercial use only, so no ads or payments.
 
-Vercel 免费档只允许非商业的个人用途，所以不要放广告或收费。
+## License
+
+The code is under the [MIT License](LICENSE). School names belong to the schools, and none of them is affiliated with this site.

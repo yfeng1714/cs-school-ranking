@@ -34,7 +34,7 @@ const en = {
 const zh: Omit<typeof en, "description"> = {
   site: "CS 大学野榜",
   nav: { vote: "投票", ranking: "榜单", about: "说明" },
-  question: "两份 CS 本科 offer，你去哪所？",
+  question: "两份 CS offer，你去哪所？",
   or: "还是",
   loading: "正在抽学校…",
   error: "没连上，刚才那一票可能没记上。",
