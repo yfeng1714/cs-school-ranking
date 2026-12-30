@@ -114,7 +114,7 @@ export async function castVote(
   };
 }
 
-/** 被选中 +1，没被选中 −1，跳过不变。同分同名次，同分内按胜率排。 */
+/** 被选中 +1，没被选中 −1，跳过不变。同分同名次，同分内按胜率，再按校名。 */
 export async function getStandings(db: Db): Promise<{ standings: Standing[]; votes: number }> {
   const rows = await db.query<{ school: string; wins: number; losses: number }>(
     `select school, sum(win)::int as wins, sum(1 - win)::int as losses from (
@@ -131,7 +131,10 @@ export async function getStandings(db: Db): Promise<{ standings: Standing[]; vot
       const { wins, losses } = tally.get(school.slug) ?? { wins: 0, losses: 0 };
       return { school, wins, losses, score: wins - losses };
     })
-    .sort((a, b) => b.score - a.score || winRate(b) - winRate(a) || b.wins - a.wins);
+    .sort(
+      (a, b) =>
+        b.score - a.score || winRate(b) - winRate(a) || a.school.name.localeCompare(b.school.name, "en"),
+    );
 
   let rank = 0;
   const standings = sorted.map((row, index) => {

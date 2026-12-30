@@ -9,7 +9,7 @@
     "start": "next start",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "db:setup": "node --env-file=.env.local scripts/db-setup.mjs"
+    "vercel-build": "vitest run && node scripts/db-setup.mjs && next build"
   },
   "dependencies": {
     "next": "^16.5.3",

@@ -24,10 +24,15 @@ pnpm typecheck
 
 | 想改什么 | 文件 |
 |---|---|
-| 学校名单、缩写、颜色 | `src/lib/schools.ts` |
+| 学校名单、简称、颜色 | `src/lib/schools.ts` |
 | 抽对决、记票、算分、每日上限 | `src/lib/voting.ts` |
 | 数据库唯一的一张表 | `schema.sql` |
 | 投票界面 | `src/components/vote.tsx` |
+| 中英文文案 | `src/lib/text.ts`，长文在 `src/app/[lang]/about/page.tsx` |
+
+## 语言
+
+默认英文，网址不带前缀；中文在 `/zh` 下。
 
 ## 规则
 
@@ -42,12 +47,14 @@ update ballot set counted = false where ip_key = '……';
 
 ## 为什么不用校徽
 
-校名用来指明是哪所学校，风险很低。校徽是学校的商标，很多学校规定外部使用要先拿许可，有的明说非商业用途也算，比如 [Northwestern](https://www.northwestern.edu/auxiliary-services/trademark-licensing/licensing-policy.html)。所以这里自己画三角旗，只用缩写和接近的校色。
+校名用来指明是哪所学校，风险很低。校徽是学校的商标，很多学校规定外部使用要先拿许可，有的明说非商业用途也算，比如 [Northwestern](https://www.northwestern.edu/auxiliary-services/trademark-licensing/licensing-policy.html)。所以这里只用校名和接近的校色。
 
-## 上线（Vercel + Neon，都是免费档）
+## 上线
 
-1. 在 [Neon](https://neon.com) 建一个 Postgres，复制 pooled 连接串。
-2. 复制 `.env.example` 为 `.env.local`，填好两项，然后运行 `pnpm db:setup` 建表。
-3. 在 [Vercel](https://vercel.com) 导入这个仓库，填同样的 `DATABASE_URL` 和 `IP_SECRET`，部署。
+跑在 Vercel 上，票存在 Neon，都是免费档。`DATABASE_URL` 由 Vercel 的 Neon 集成自动填。
+
+推到 `main` 就自动上线，推其他分支会得到一个预览网址。每次构建先跑测试，再建表（重复跑没有副作用），再打包，见 `package.json` 的 `vercel-build`；任何一步失败都不会发布，线上保持旧版本。
+
+预览和线上如果连的是同一个数据库，在预览里投的票也是真票。
 
 Vercel 免费档只允许非商业的个人用途，所以不要放广告或收费。

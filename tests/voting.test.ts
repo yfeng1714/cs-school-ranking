@@ -49,6 +49,13 @@ describe("投票", () => {
     expect(standings.at(-1)!.rank).toBe(schools.length);
   });
 
+  it("没有票时所有学校都在榜上，都是 0 分", async () => {
+    const { standings, votes } = await getStandings(db);
+    expect(votes).toBe(0);
+    expect(standings).toHaveLength(schools.length);
+    expect(standings.every((row) => row.score === 0 && row.rank === 1)).toBe(true);
+  });
+
   it("跳过不改分，但消耗次数", async () => {
     const visitor = randomUUID();
     await vote(visitor, "skip");
@@ -124,7 +131,7 @@ describe("投票", () => {
 });
 
 describe("学校名单", () => {
-  it("slug 和缩写不重复，字和旗面看得清", () => {
+  it("slug 和简称不重复，字和底色看得清", () => {
     expect(new Set(schools.map((school) => school.slug)).size).toBe(schools.length);
     expect(new Set(schools.map((school) => school.short)).size).toBe(schools.length);
     for (const school of schools) {

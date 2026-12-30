@@ -1,11 +1,11 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import Link from "next/link";
+import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 
 import type { School } from "@/lib/schools";
+import { href, schoolName, text, type Lang } from "@/lib/text";
 import type { Ballot, Choice, VoteResult } from "@/lib/voting";
-
-import { Pennant } from "./pennant";
 
 type State =
   | { kind: "loading" }
@@ -32,7 +32,8 @@ async function post(body: { ballotId?: string; choice?: Choice }): Promise<Reply
 const show = (ballot: Ballot | null): State =>
   ballot ? { kind: "choosing", ballot } : { kind: "done" };
 
-export function Vote() {
+export function Vote({ lang }: { lang: Lang }) {
+  const t = text[lang];
   const [state, setState] = useState<State>({ kind: "loading" });
   // 用 ref 挡重复提交：连点两下时 state 还没来得及更新。
   const busy = useRef(false);
@@ -79,13 +80,13 @@ export function Vote() {
     return () => window.removeEventListener("keydown", onKey);
   }, [moveOn, send, state]);
 
-  if (state.kind === "loading") return <p className="notice">正在抽学校…</p>;
+  if (state.kind === "loading") return <p className="notice">{t.loading}</p>;
   if (state.kind === "error") {
     return (
       <div className="notice" role="alert">
-        <p>没连上，这一票可能没记上。</p>
+        <p>{t.error}</p>
         <button className="button" onClick={() => void send(null)} type="button">
-          再试一次
+          {t.retry}
         </button>
       </div>
     );
@@ -93,10 +94,10 @@ export function Vote() {
   if (state.kind === "done") {
     return (
       <div className="notice">
-        <p>今天的票投完了，明天再来。</p>
-        <a className="button" href="/ranking">
-          去看榜单
-        </a>
+        <p>{t.done}</p>
+        <Link className="button" href={href(lang, "/ranking")}>
+          {t.seeRanking}
+        </Link>
       </div>
     );
   }
@@ -104,71 +105,95 @@ export function Vote() {
   const { ballot } = state;
   const result = state.kind === "result" ? state.result : null;
   const total = result ? result.leftVotes + result.rightVotes : 0;
+  // 没计入的票可能让总数为 0，这时分界线留在中间。
+  const share = result && total > 0 ? Math.round((result.leftVotes / total) * 100) : 50;
   const remaining = state.kind === "result" ? (state.next?.remaining ?? 0) : ballot.remaining;
+  // 分界线滑到真实比例，但给少的一边留出放校名的地方。
+  const split = Math.min(72, Math.max(28, share));
 
   return (
     <>
-      <div className="duel" key={ballot.id}>
+      <div
+        className="arena"
+        data-result={result !== null}
+        key={ballot.id}
+        style={{ "--left": `${split}fr`, "--right": `${100 - split}fr` } as CSSProperties}
+      >
         {(["left", "right"] as const).map((side) => (
           <Side
             key={side}
+            lang={lang}
             onChoose={() => void send(ballot, side)}
             outcome={
               result && {
                 chosen: result.choice === side,
-                total,
+                percent: total === 0 ? null : side === "left" ? share : 100 - share,
                 votes: side === "left" ? result.leftVotes : result.rightVotes,
               }
             }
             school={ballot[side]}
           />
         ))}
+        {result ? null : (
+          <span aria-hidden="true" className="arena__or">
+            {t.or}
+          </span>
+        )}
       </div>
-      <div className="duel__foot">
+      <div className="controls">
+        <p aria-live="polite">{result && !result.counted ? t.notCounted : t.left(remaining)}</p>
         <button className="button" data-primary={result !== null} onClick={moveOn} type="button">
-          {result ? "下一组" : "都不熟，跳过"}
+          {result ? t.next : t.skip}
         </button>
-        <p aria-live="polite">
-          {result && !result.counted
-            ? "你所在的网络今天票数太多，这一票没有计入榜单。"
-            : `今天还能投 ${remaining} 组`}
-        </p>
-        <p className="keys">键盘：← → 选学校，↓ {result ? "下一组" : "跳过"}</p>
+        <p className="keys">{result ? t.keysNext : t.keysChoose}</p>
       </div>
     </>
   );
 }
 
 function Side({
+  lang,
   onChoose,
   outcome,
   school,
 }: {
+  lang: Lang;
   onChoose(): void;
-  outcome: { chosen: boolean; total: number; votes: number } | null;
+  outcome: { chosen: boolean; percent: number | null; votes: number } | null;
   school: School;
 }) {
-  // 没计入的票可能让总数为 0。
-  const percent = outcome?.total ? Math.round((outcome.votes / outcome.total) * 100) : 0;
+  const t = text[lang];
+  // 按最长的单词定字号，保证单词不会从中间断开。
+  const longest = Math.max(...school.short.split(/[ –]/).map((word) => word.length), 4);
   return (
     <button
       className="side"
-      data-outcome={outcome ? (outcome.chosen ? "chosen" : "passed") : undefined}
       disabled={outcome !== null}
       onClick={onChoose}
+      style={{ background: school.bg, color: school.fg, "--longest": longest } as CSSProperties}
       type="button"
     >
-      <Pennant school={school} />
-      <span className="side__name">{school.name}</span>
-      <span className="side__zh">{school.zh}</span>
-      <span className="side__meta">
+      <span className="side__top">
         {outcome ? (
           <>
-            <strong>{percent}%</strong> 选这所，{outcome.votes} 票
+            {outcome.percent === null ? null : (
+              <span className="side__percent">{outcome.percent}%</span>
+            )}
+            <span>
+              {t.votes(outcome.votes)}
+              {outcome.chosen ? <span className="side__pick">{t.yourPick}</span> : null}
+            </span>
           </>
         ) : (
-          `${school.place} · ${school.kind}`
+          <span>
+            {school.place}
+            <span className="side__kind">{t[school.kind]}</span>
+          </span>
         )}
+      </span>
+      <span>
+        <span className="side__short">{school.short}</span>
+        <span className="side__name">{schoolName(school, lang)}</span>
       </span>
     </button>
   );

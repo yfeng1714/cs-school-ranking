@@ -27,11 +27,9 @@ export async function getIpKey(): Promise<string | null> {
   // x-real-ip 由 Vercel 写入，访客伪造不了。换托管平台时要重新确认这一点。
   const ip = (await headers()).get("x-real-ip");
   if (!ip) return null;
-  const secret = process.env.IP_SECRET;
-  if (!secret) {
-    if (process.env.VERCEL) throw new Error("线上必须设置 IP_SECRET");
-    return null;
-  }
+  // 直接拿数据库连接串当密钥：只有服务器知道，也省得多配一个变量。
+  const secret = process.env.DATABASE_URL;
+  if (!secret) return null;
   const day = new Date().toISOString().slice(0, 10);
   return createHmac("sha256", secret).update(`${day}|${ip}`).digest("base64url");
 }
