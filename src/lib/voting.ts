@@ -1,0 +1,146 @@
+import { randomInt } from "node:crypto";
+
+import type { Db } from "./db";
+import { findSchool, schools, type School } from "./schools";
+
+/** 每个访客 24 小时内能投多少组，跳过也算。 */
+export const DAILY_LIMIT = 100;
+/** 同一网络 24 小时内计入榜单的上限。放得宽，因为整个宿舍楼可能共用一个 IP。 */
+export const IP_DAILY_LIMIT = 1000;
+
+export type Choice = "left" | "right" | "skip";
+
+export interface Ballot {
+  id: string;
+  left: School;
+  right: School;
+  remaining: number;
+}
+
+export interface VoteResult {
+  choice: Choice;
+  counted: boolean;
+  /** 这两所之间的全部有效票 */
+  leftVotes: number;
+  rightVotes: number;
+}
+
+export interface Standing {
+  school: School;
+  rank: number;
+  score: number;
+  wins: number;
+  losses: number;
+}
+
+interface OpenRow {
+  id: string;
+  left_school: string;
+  right_school: string;
+}
+
+export function randomPair(): [School, School] {
+  const first = randomInt(schools.length);
+  const offset = randomInt(1, schools.length);
+  return [schools[first]!, schools[(first + offset) % schools.length]!];
+}
+
+/** 取访客当前这一组；没有就发新的。今天投完了返回 null。 */
+export async function nextBallot(db: Db, visitor: string): Promise<Ballot | null> {
+  const [usage] = await db.query<{ used: number }>(
+    `select count(*)::int as used from ballot
+     where visitor = $1 and voted_at > now() - interval '24 hours'`,
+    [visitor],
+  );
+  const remaining = DAILY_LIMIT - (usage?.used ?? 0);
+  if (remaining <= 0) return null;
+
+  // 两轮：第一轮可能撞上已从名单里删掉的学校，清掉后重发。
+  for (let attempt = 0; attempt < 2; attempt += 1) {
+    const [a, b] = randomPair();
+    await db.query(
+      `insert into ballot (visitor, left_school, right_school) values ($1, $2, $3)
+       on conflict (visitor) where choice is null do nothing`,
+      [visitor, a.slug, b.slug],
+    );
+    const [open] = await db.query<OpenRow>(
+      `select id, left_school, right_school from ballot where visitor = $1 and choice is null`,
+      [visitor],
+    );
+    if (!open) continue;
+    const left = findSchool(open.left_school);
+    const right = findSchool(open.right_school);
+    if (left && right) return { id: open.id, left, right, remaining };
+    await db.query(`delete from ballot where id = $1 and choice is null`, [open.id]);
+  }
+  throw new Error("没能发出新的对决");
+}
+
+/** 记一票。对决不存在、不属于这个访客或已经投过时返回 null。 */
+export async function castVote(
+  db: Db,
+  input: { ballotId: string; choice: Choice; ipKey: string | null; visitor: string },
+): Promise<VoteResult | null> {
+  const [vote] = await db.query<{ left_school: string; right_school: string; counted: boolean }>(
+    `update ballot set
+       choice = $3,
+       voted_at = now(),
+       ip_key = $4,
+       counted = (
+         select count(*) < $5 from ballot recent
+         where recent.ip_key = $4 and recent.counted
+           and recent.voted_at > now() - interval '24 hours'
+       )
+     where id = $1 and visitor = $2 and choice is null
+     returning left_school, right_school, counted`,
+    [input.ballotId, input.visitor, input.choice, input.ipKey, IP_DAILY_LIMIT],
+  );
+  if (!vote) return null;
+
+  const [pair] = await db.query<{ left_votes: number; right_votes: number }>(
+    `select
+       count(*) filter (where (case choice when 'left' then left_school else right_school end) = $1)::int as left_votes,
+       count(*) filter (where (case choice when 'left' then left_school else right_school end) = $2)::int as right_votes
+     from ballot
+     where counted and choice in ('left', 'right')
+       and ((left_school = $1 and right_school = $2) or (left_school = $2 and right_school = $1))`,
+    [vote.left_school, vote.right_school],
+  );
+  return {
+    choice: input.choice,
+    counted: vote.counted,
+    leftVotes: pair?.left_votes ?? 0,
+    rightVotes: pair?.right_votes ?? 0,
+  };
+}
+
+/** 被选中 +1，没被选中 −1，跳过不变。同分同名次，同分内按胜率排。 */
+export async function getStandings(db: Db): Promise<{ standings: Standing[]; votes: number }> {
+  const rows = await db.query<{ school: string; wins: number; losses: number }>(
+    `select school, sum(win)::int as wins, sum(1 - win)::int as losses from (
+       select left_school as school, (choice = 'left')::int as win from ballot
+         where counted and choice in ('left', 'right')
+       union all
+       select right_school, (choice = 'right')::int from ballot
+         where counted and choice in ('left', 'right')
+     ) sides group by school`,
+  );
+  const tally = new Map(rows.map((row) => [row.school, row]));
+  const sorted = schools
+    .map((school) => {
+      const { wins, losses } = tally.get(school.slug) ?? { wins: 0, losses: 0 };
+      return { school, wins, losses, score: wins - losses };
+    })
+    .sort((a, b) => b.score - a.score || winRate(b) - winRate(a) || b.wins - a.wins);
+
+  let rank = 0;
+  const standings = sorted.map((row, index) => {
+    if (index === 0 || row.score !== sorted[index - 1]!.score) rank = index + 1;
+    return { ...row, rank };
+  });
+  return { standings, votes: rows.reduce((sum, row) => sum + row.wins, 0) };
+}
+
+export function winRate({ wins, losses }: { wins: number; losses: number }): number {
+  return wins + losses === 0 ? -1 : wins / (wins + losses);
+}

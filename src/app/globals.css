@@ -1,0 +1,344 @@
+:root {
+  color-scheme: light dark;
+  --wall: light-dark(#e6ebee, #15191d);
+  --sheet: light-dark(#f6f8f9, #1e2429);
+  --ink: light-dark(#14191d, #eaeff2);
+  --soft: light-dark(#56626b, #9aa7b0);
+  --line: light-dark(#c9d2d7, #343d44);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--wall);
+  color: var(--ink);
+  font:
+    16px/1.6 system-ui,
+    -apple-system,
+    "PingFang SC",
+    "Microsoft YaHei",
+    sans-serif;
+}
+
+a {
+  color: inherit;
+}
+
+:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 3px;
+}
+
+.top,
+main {
+  width: min(1040px, 100%);
+  margin-inline: auto;
+  padding-inline: 20px;
+}
+
+.top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-block: 12px;
+}
+
+.top a {
+  text-decoration: none;
+}
+
+.top__title {
+  font-weight: 700;
+}
+
+.top nav {
+  display: flex;
+}
+
+.top nav a {
+  padding: 10px;
+  color: var(--soft);
+}
+
+.top nav a:hover {
+  color: var(--ink);
+}
+
+main {
+  padding-block: 24px 64px;
+}
+
+h1 {
+  margin: 0 0 8px;
+  font-size: clamp(1.6rem, 5vw, 2.4rem);
+  line-height: 1.25;
+  text-wrap: balance;
+}
+
+.question {
+  margin-block: 12px 28px;
+  text-align: center;
+}
+
+.question span {
+  display: inline-block;
+}
+
+/* 旗子 */
+
+.pennant {
+  display: block;
+  width: 100%;
+  overflow: visible;
+}
+
+.pennant__text {
+  font-family: var(--font-pennant), Rockwell, serif;
+}
+
+/* 对决 */
+
+.duel {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 24px;
+}
+
+.side {
+  display: flex;
+  flex-direction: column;
+  padding: 28px;
+  border: 2px solid transparent;
+  border-radius: 6px;
+  background: var(--sheet);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.side:disabled {
+  cursor: default;
+}
+
+.side[data-outcome="chosen"] {
+  border-color: var(--ink);
+}
+
+/* 旗子像钉在左上角：悬停时轻轻一抬，没被选中就垂下来 */
+.side .pennant {
+  margin-bottom: 24px;
+  transform-origin: 0 0;
+  transition: transform 0.35s cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+
+.side[data-outcome="passed"] .pennant {
+  transform: rotate(9deg);
+  opacity: 0.55;
+}
+
+@media (hover: hover) {
+  .side:enabled:hover {
+    border-color: var(--line);
+  }
+
+  .side:enabled:hover .pennant {
+    transform: rotate(-2deg);
+  }
+}
+
+.side__name {
+  font-size: 1.2rem;
+  font-weight: 700;
+  line-height: 1.35;
+}
+
+.side__zh,
+.side__meta {
+  color: var(--soft);
+}
+
+.side__meta {
+  margin-top: auto;
+  padding-top: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.side__meta strong {
+  color: var(--ink);
+  font-size: 1.5rem;
+  line-height: 1;
+}
+
+.duel__foot {
+  margin-top: 24px;
+  color: var(--soft);
+  text-align: center;
+}
+
+.duel__foot p {
+  margin: 10px 0 0;
+}
+
+.keys {
+  font-size: 0.875rem;
+}
+
+@media (hover: none) {
+  .keys {
+    display: none;
+  }
+}
+
+.button {
+  display: inline-block;
+  min-width: 168px;
+  padding: 12px 24px;
+  border: 2px solid var(--ink);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-weight: 600;
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.button[data-primary="true"],
+.button:hover {
+  background: var(--ink);
+  color: var(--wall);
+}
+
+.notice {
+  padding-block: 96px;
+  text-align: center;
+}
+
+/* 榜单 */
+
+.lede {
+  margin: 0 0 24px;
+  color: var(--soft);
+}
+
+.board {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+.board th {
+  color: var(--soft);
+  font-size: 0.875rem;
+  font-weight: 400;
+}
+
+.board th,
+.board td {
+  padding: 12px 8px;
+  border-bottom: 1px solid var(--line);
+  text-align: right;
+  white-space: nowrap;
+}
+
+.board :is(th, td):nth-child(2) {
+  width: 100%;
+  text-align: left;
+  white-space: normal;
+}
+
+.board__school {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  line-height: 1.35;
+}
+
+.board__school .pennant {
+  flex: none;
+  width: 92px;
+}
+
+.board small {
+  display: block;
+  color: var(--soft);
+  font-size: 0.875rem;
+}
+
+.board__score {
+  font-weight: 700;
+}
+
+/* 说明 */
+
+.prose {
+  max-width: 38em;
+}
+
+.prose h2 {
+  margin: 32px 0 4px;
+  font-size: 1.15rem;
+}
+
+.prose p {
+  margin: 0 0 12px;
+}
+
+@media (max-width: 640px) {
+  main {
+    padding-top: 4px;
+  }
+
+  .question {
+    margin-block: 4px 16px;
+  }
+
+  .duel {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+
+  .side {
+    padding: 16px;
+  }
+
+  .side .pennant {
+    width: 72%;
+    margin-bottom: 12px;
+  }
+
+  .side__name {
+    font-size: 1.05rem;
+  }
+
+  .side__meta {
+    padding-top: 4px;
+  }
+
+  .duel__foot {
+    margin-top: 16px;
+  }
+
+  .wide {
+    display: none;
+  }
+
+  .board__school {
+    gap: 10px;
+  }
+
+  .board__school .pennant {
+    width: 64px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .side .pennant {
+    transition: none;
+  }
+}

@@ -1,0 +1,156 @@
+import { randomUUID } from "node:crypto";
+import { readFile } from "node:fs/promises";
+
+import { PGlite } from "@electric-sql/pglite";
+import { beforeAll, beforeEach, describe, expect, it } from "vitest";
+
+import type { Db } from "@/lib/db";
+import { schools } from "@/lib/schools";
+import {
+  castVote,
+  DAILY_LIMIT,
+  getStandings,
+  IP_DAILY_LIMIT,
+  nextBallot,
+  randomPair,
+  type Choice,
+} from "@/lib/voting";
+
+let pg: PGlite;
+let db: Db;
+
+beforeAll(async () => {
+  pg = await PGlite.create();
+  await pg.exec(await readFile("schema.sql", "utf8"));
+  db = { query: async <T>(sql: string, params?: unknown[]) => (await pg.query<T>(sql, params)).rows };
+}, 30_000);
+
+beforeEach(async () => {
+  await pg.exec("truncate ballot");
+});
+
+async function vote(visitor: string, choice: Choice, ipKey: string | null = null) {
+  const ballot = (await nextBallot(db, visitor))!;
+  return { ballot, result: await castVote(db, { ballotId: ballot.id, choice, ipKey, visitor }) };
+}
+
+describe("投票", () => {
+  it("选中 +1，另一所 −1", async () => {
+    const { ballot, result } = await vote(randomUUID(), "right");
+    expect(result).toEqual({ choice: "right", counted: true, leftVotes: 0, rightVotes: 1 });
+    const { standings, votes } = await getStandings(db);
+    const score = (slug: string) => standings.find((row) => row.school.slug === slug)!.score;
+    expect(score(ballot.right.slug)).toBe(1);
+    expect(score(ballot.left.slug)).toBe(-1);
+    expect(votes).toBe(1);
+    expect(standings[0]!.rank).toBe(1);
+    expect(standings[1]!.rank).toBe(2);
+    expect(standings[2]!.rank).toBe(2);
+    expect(standings.at(-1)!.rank).toBe(schools.length);
+  });
+
+  it("跳过不改分，但消耗次数", async () => {
+    const visitor = randomUUID();
+    await vote(visitor, "skip");
+    const { standings, votes } = await getStandings(db);
+    expect(votes).toBe(0);
+    expect(standings.every((row) => row.score === 0 && row.rank === 1)).toBe(true);
+    expect((await nextBallot(db, visitor))!.remaining).toBe(DAILY_LIMIT - 1);
+  });
+
+  it("刷新换不到新的一组，并发请求也一样", async () => {
+    const visitor = randomUUID();
+    const ballots = await Promise.all(Array.from({ length: 5 }, () => nextBallot(db, visitor)));
+    expect(new Set(ballots.map((ballot) => ballot!.id)).size).toBe(1);
+  });
+
+  it("同一组不能投两次，也不能替别人投", async () => {
+    const visitor = randomUUID();
+    const { ballot } = await vote(visitor, "left");
+    const again = { ballotId: ballot.id, choice: "right" as const, ipKey: null, visitor };
+    expect(await castVote(db, again)).toBeNull();
+
+    const open = (await nextBallot(db, visitor))!;
+    expect(await castVote(db, { ...again, ballotId: open.id, visitor: randomUUID() })).toBeNull();
+    expect((await getStandings(db)).votes).toBe(1);
+  });
+
+  it("左右对调的同一对学校合并统计", async () => {
+    await pg.query(
+      `insert into ballot (visitor, left_school, right_school, choice, voted_at)
+       values ($1, 'mit', 'cmu', 'left', now()), ($1, 'cmu', 'mit', 'left', now())`,
+      [randomUUID()],
+    );
+    const visitor = randomUUID();
+    const inserted = await pg.query<{ id: string }>(
+      `insert into ballot (visitor, left_school, right_school) values ($1, 'cmu', 'mit') returning id`,
+      [visitor],
+    );
+    const ballotId = inserted.rows[0]!.id;
+    const result = await castVote(db, { ballotId, choice: "right", ipKey: null, visitor });
+    expect(result).toMatchObject({ leftVotes: 1, rightVotes: 2 });
+  });
+
+  it("到每日上限就不再发", async () => {
+    const visitor = randomUUID();
+    await pg.query(
+      `insert into ballot (visitor, left_school, right_school, choice, voted_at)
+       select $1, 'mit', 'cmu', 'skip', now() from generate_series(1, $2::int)`,
+      [visitor, DAILY_LIMIT],
+    );
+    expect(await nextBallot(db, visitor)).toBeNull();
+  });
+
+  it("同一网络超过上限的票不计入榜单", async () => {
+    await pg.query(
+      `insert into ballot (visitor, left_school, right_school, choice, voted_at, ip_key)
+       select gen_random_uuid(), 'mit', 'cmu', 'left', now(), 'dorm' from generate_series(1, $1::int)`,
+      [IP_DAILY_LIMIT],
+    );
+    expect((await vote(randomUUID(), "left", "dorm")).result!.counted).toBe(false);
+    expect((await vote(randomUUID(), "left", "home")).result!.counted).toBe(true);
+    expect((await getStandings(db)).votes).toBe(IP_DAILY_LIMIT + 1);
+  });
+
+  it("学校从名单删掉后，旧的那组会换掉", async () => {
+    const visitor = randomUUID();
+    await pg.query(
+      `insert into ballot (visitor, left_school, right_school) values ($1, 'closed', 'mit')`,
+      [visitor],
+    );
+    const ballot = (await nextBallot(db, visitor))!;
+    expect(schools).toContain(ballot.left);
+  });
+});
+
+describe("学校名单", () => {
+  it("slug 和缩写不重复，字和旗面看得清", () => {
+    expect(new Set(schools.map((school) => school.slug)).size).toBe(schools.length);
+    expect(new Set(schools.map((school) => school.short)).size).toBe(schools.length);
+    for (const school of schools) {
+      expect(contrast(school.bg, school.fg), school.slug).toBeGreaterThan(4.5);
+    }
+  });
+
+  it("抽出来的两所永远不同，每所都抽得到", () => {
+    const seen = new Set<string>();
+    for (let i = 0; i < 5000; i += 1) {
+      const [a, b] = randomPair();
+      expect(a).not.toBe(b);
+      seen.add(a.slug).add(b.slug);
+    }
+    expect(seen.size).toBe(schools.length);
+  });
+});
+
+function contrast(a: string, b: string): number {
+  const luminance = (hex: string) => {
+    const [r, g, bl] = [1, 3, 5].map((at) => {
+      const value = parseInt(hex.slice(at, at + 2), 16) / 255;
+      return value <= 0.03928 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
+    }) as [number, number, number];
+    return 0.2126 * r + 0.7152 * g + 0.0722 * bl;
+  };
+  const [light, dark] = [luminance(a), luminance(b)].sort((x, y) => y - x) as [number, number];
+  return (light + 0.05) / (dark + 0.05);
+}
