@@ -19,12 +19,18 @@ export function Header({ path }: { path: "/" | "/ranking" | "/about" }) {
     <header className="top">
       {/* 标题要跟着语言变，所以不用 metadata */}
       <title>{path === "/" ? t.site : `${here} · ${t.site}`}</title>
-      <Link className="top__title" href="/">
+      {/* 不预加载：榜单每次预加载都会跑一次函数，白占免费额度 */}
+      <Link className="top__title" href="/" prefetch={false}>
         {t.site}
       </Link>
       <nav>
         {links.map(([to, label]) => (
-          <Link aria-current={to === path ? "page" : undefined} href={to} key={to}>
+          <Link
+            aria-current={to === path ? "page" : undefined}
+            href={to}
+            key={to}
+            prefetch={false}
+          >
             {label}
           </Link>
         ))}
