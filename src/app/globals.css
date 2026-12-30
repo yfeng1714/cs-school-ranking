@@ -311,6 +311,11 @@ main {
 
 /* 手机上下分屏 */
 @media (max-width: 640px) {
+  /* 固定高度，出结果时分界线移动也不会把页面撑长 */
+  .stage {
+    height: max(100dvh, 620px);
+  }
+
   .question {
     margin: 4px 20px 14px;
     font-size: 1.375rem;
