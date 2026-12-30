@@ -34,14 +34,19 @@ export function Header({ path }: { path: "/" | "/ranking" | "/about" }) {
             {label}
           </Link>
         ))}
-        <button
-          lang={lang === "en" ? "zh-CN" : "en"}
-          onClick={() => setLang(lang === "en" ? "zh" : "en")}
-          type="button"
-        >
-          {lang === "en" ? "中文" : "English"}
-        </button>
       </nav>
+      {/* 整个是一个按钮，点哪边都是切到另一种 */}
+      <button
+        aria-label={lang === "en" ? "切换到中文" : "Switch to English"}
+        className="lang"
+        data-lang={lang}
+        lang={lang === "en" ? "zh-CN" : "en"}
+        onClick={() => setLang(lang === "en" ? "zh" : "en")}
+        type="button"
+      >
+        <span>EN</span>
+        <span>中</span>
+      </button>
     </header>
   );
 }

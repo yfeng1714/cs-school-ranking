@@ -52,9 +52,8 @@ main {
 
 .top {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
+  gap: 0 14px;
   padding: 8px 20px;
 }
 
@@ -68,20 +67,75 @@ main {
 
 .top nav {
   display: flex;
-  margin-inline: -10px;
+  margin-left: auto;
 }
 
-.top nav :is(a, button) {
+.top nav a {
   padding: 10px;
-  border: 0;
+  color: var(--soft);
+}
+
+.top nav a:is(:hover, [aria-current]) {
+  color: var(--ink);
+}
+
+/* 语言开关：深色滑块停在当前语言上 */
+
+.lang {
+  position: relative;
+  display: grid;
+  flex: none;
+  grid-template-columns: 34px 34px;
+  padding: 2px;
+  border: 1px solid var(--line);
+  border-radius: 99px;
   background: none;
   color: var(--soft);
   font: inherit;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  line-height: 26px;
   cursor: pointer;
 }
 
-.top nav :is(a:hover, button:hover, a[aria-current]) {
-  color: var(--ink);
+.lang:hover {
+  border-color: var(--soft);
+}
+
+/* 看着小，点起来够大 */
+.lang::after {
+  position: absolute;
+  inset: -7px;
+  content: "";
+}
+
+.lang::before {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 34px;
+  height: 26px;
+  border-radius: 99px;
+  background: var(--ink);
+  content: "";
+}
+
+.lang[data-lang="zh"]::before {
+  transform: translateX(100%);
+}
+
+/* 只在点的时候滑，选过中文的人每次打开页面不用看它滑一遍 */
+.lang:is(:hover, :focus)::before {
+  transition: transform 0.2s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.lang span {
+  position: relative;
+}
+
+.lang[data-lang="en"] span:first-child,
+.lang[data-lang="zh"] span:last-child {
+  color: var(--page);
 }
 
 /* 投票页占满一屏 */
@@ -302,6 +356,41 @@ main {
   margin: 0 0 12px;
 }
 
+.repo {
+  display: inline-flex;
+  align-items: center;
+  gap: 14px;
+  max-width: 100%;
+  margin-top: 8px;
+  padding: 12px 20px 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  line-height: 1.4;
+  text-decoration: none;
+}
+
+.repo:hover {
+  border-color: var(--ink);
+}
+
+.repo svg {
+  flex: none;
+}
+
+.repo span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.repo strong {
+  display: block;
+}
+
+.repo span span {
+  color: var(--soft);
+  font-size: 0.875rem;
+}
+
 @media (hover: none) {
   .keys {
     display: none;
@@ -320,6 +409,23 @@ main {
 
 /* 手机上下分屏 */
 @media (max-width: 640px) {
+  /* 开关跟标题同一行，导航在下面 */
+  .top {
+    flex-wrap: wrap;
+    justify-content: space-between;
+  }
+
+  .top__title {
+    flex: 1;
+    font-size: min(1rem, 4.2vw);
+  }
+
+  .top nav {
+    order: 1;
+    width: 100%;
+    margin-inline: -10px;
+  }
+
   /* 固定高度，出结果时分界线移动也不会把页面撑长 */
   .stage {
     height: max(100dvh, 620px);
@@ -386,8 +492,24 @@ main {
   }
 }
 
+/* 矮屏手机：校名折成两行也不能压到下面的按钮 */
+@media (max-width: 640px) and (max-height: 780px) {
+  .side__short {
+    font-size: clamp(1.5rem, calc(118cqi / var(--longest)), 7dvh);
+  }
+
+  /* 地点靠左、公私立靠右，让开中间的圆圈 */
+  .side__top > span:has(.side__kind) {
+    display: flex;
+    flex: 1;
+    justify-content: space-between;
+    font-size: 0.875rem;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .arena {
-    transition: none;
+  .arena,
+  .lang::before {
+    transition: none !important;
   }
 }
