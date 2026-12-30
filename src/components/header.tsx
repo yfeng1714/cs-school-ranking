@@ -1,33 +1,40 @@
+"use client";
+
 import Link from "next/link";
 
-import { href, text, type Lang } from "@/lib/text";
+import { text } from "@/lib/text";
 
-export function Header({ lang, path }: { lang: Lang; path: "" | "/ranking" | "/about" }) {
+import { setLang, useLang } from "./lang";
+
+export function Header({ path }: { path: "/" | "/ranking" | "/about" }) {
+  const lang = useLang();
   const t = text[lang];
   const links = [
-    ["", t.nav.vote],
+    ["/", t.nav.vote],
     ["/ranking", t.nav.ranking],
     ["/about", t.nav.about],
   ] as const;
+  const here = links.find(([to]) => to === path)![1];
   return (
     <header className="top">
-      <Link className="top__title" href={href(lang, "")}>
+      {/* 标题要跟着语言变，所以不用 metadata */}
+      <title>{path === "/" ? t.site : `${here} · ${t.site}`}</title>
+      <Link className="top__title" href="/">
         {t.site}
       </Link>
       <nav>
         {links.map(([to, label]) => (
-          <Link aria-current={to === path ? "page" : undefined} href={href(lang, to)} key={to}>
+          <Link aria-current={to === path ? "page" : undefined} href={to} key={to}>
             {label}
           </Link>
         ))}
-        {/* 切语言要换整个 html lang，用普通链接整页跳转 */}
-        <a
-          className="top__lang"
-          href={href(lang === "en" ? "zh" : "en", path)}
+        <button
           lang={lang === "en" ? "zh-CN" : "en"}
+          onClick={() => setLang(lang === "en" ? "zh" : "en")}
+          type="button"
         >
           {lang === "en" ? "中文" : "English"}
-        </a>
+        </button>
       </nav>
     </header>
   );

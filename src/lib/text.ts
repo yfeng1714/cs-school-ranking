@@ -1,10 +1,10 @@
 import type { School } from "./schools";
 
-export const langs = ["en", "zh"] as const;
-export type Lang = (typeof langs)[number];
+export type Lang = "en" | "zh";
 
 const en = {
   site: "Unofficial CS School Ranking",
+  /** 只给搜索和链接预览用 */
   description: "Two computer science offers. Which one do you take? A ranking built one vote at a time.",
   nav: { vote: "Vote", ranking: "Ranking", about: "About" },
   question: "Two CS offers. Which one do you take?",
@@ -31,9 +31,8 @@ const en = {
   columns: { rank: "Rank", school: "School", score: "Score", record: "Won / lost", rate: "Win rate" },
 };
 
-const zh: typeof en = {
+const zh: Omit<typeof en, "description"> = {
   site: "CS 大学野榜",
-  description: "两份计算机本科 offer，你去哪所？大家一票一票投出来的北美 CS 大学排名。",
   nav: { vote: "投票", ranking: "榜单", about: "说明" },
   question: "两份 CS 本科 offer，你去哪所？",
   or: "还是",
@@ -60,12 +59,6 @@ const zh: typeof en = {
 };
 
 export const text = { en, zh };
-
-export const toLang = (value: string): Lang => (value === "zh" ? "zh" : "en");
-
-/** 站内链接：英文不带前缀，中文加 /zh。 */
-export const href = (lang: Lang, path: "" | "/ranking" | "/about") =>
-  lang === "zh" ? `/zh${path}` : path || "/";
 
 export const schoolName = (school: School, lang: Lang) =>
   lang === "zh" ? school.zh : school.name;

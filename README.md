@@ -28,11 +28,11 @@ pnpm typecheck
 | 抽对决、记票、算分、每日上限 | `src/lib/voting.ts` |
 | 数据库唯一的一张表 | `schema.sql` |
 | 投票界面 | `src/components/vote.tsx` |
-| 中英文文案 | `src/lib/text.ts`，长文在 `src/app/[lang]/about/page.tsx` |
+| 中英文文案 | `src/lib/text.ts`，长文在 `src/app/about/page.tsx` |
 
 ## 语言
 
-默认英文，网址不带前缀；中文在 `/zh` 下。
+默认英文。右上角切换，只换文字不换网址，选择存在浏览器的 localStorage 里。想直接发中文版给别人，用 `/?lang=zh`。
 
 ## 规则
 

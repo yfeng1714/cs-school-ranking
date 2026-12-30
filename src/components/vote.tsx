@@ -4,8 +4,10 @@ import Link from "next/link";
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 
 import type { School } from "@/lib/schools";
-import { href, schoolName, text, type Lang } from "@/lib/text";
+import { schoolName, text, type Lang } from "@/lib/text";
 import type { Ballot, Choice, VoteResult } from "@/lib/voting";
+
+import { useLang } from "./lang";
 
 type State =
   | { kind: "loading" }
@@ -32,7 +34,17 @@ async function post(body: { ballotId?: string; choice?: Choice }): Promise<Reply
 const show = (ballot: Ballot | null): State =>
   ballot ? { kind: "choosing", ballot } : { kind: "done" };
 
-export function Vote({ lang }: { lang: Lang }) {
+export function Vote() {
+  const lang = useLang();
+  return (
+    <>
+      <h1 className="question">{text[lang].question}</h1>
+      <Matchup lang={lang} />
+    </>
+  );
+}
+
+function Matchup({ lang }: { lang: Lang }) {
   const t = text[lang];
   const [state, setState] = useState<State>({ kind: "loading" });
   // 用 ref 挡重复提交：连点两下时 state 还没来得及更新。
@@ -95,7 +107,7 @@ export function Vote({ lang }: { lang: Lang }) {
     return (
       <div className="notice">
         <p>{t.done}</p>
-        <Link className="button" href={href(lang, "/ranking")}>
+        <Link className="button" href="/ranking">
           {t.seeRanking}
         </Link>
       </div>

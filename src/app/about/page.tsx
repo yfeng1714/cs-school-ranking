@@ -1,24 +1,15 @@
-import type { Metadata } from "next";
-
 import { Header } from "@/components/header";
+import { Localized } from "@/components/lang";
 import { schools } from "@/lib/schools";
-import { text, toLang } from "@/lib/text";
 import { DAILY_LIMIT } from "@/lib/voting";
 
-interface Props {
-  params: Promise<{ lang: string }>;
-}
-
-export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  return { title: text[toLang((await params).lang)].nav.about };
-}
-
-export default async function About({ params }: Props) {
-  const lang = toLang((await params).lang);
+export default function About() {
   return (
     <>
-      <Header lang={lang} path="/about" />
-      <main className="prose">{lang === "zh" ? <Chinese /> : <English />}</main>
+      <Header path="/about" />
+      <main className="prose">
+        <Localized en={<English />} zh={<Chinese />} />
+      </main>
     </>
   );
 }
