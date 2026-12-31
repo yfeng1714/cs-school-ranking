@@ -48,8 +48,7 @@ function English() {
       </p>
       <p>
         You get {DAILY_LIMIT} matchups every 24 hours, skips included. Refreshing won’t draw new
-        schools. If one network sends an unusual number of votes in a day, the extra ones don’t
-        count, and neither do votes cast faster than a person could choose.
+        schools. Votes that look automated don’t count.
       </p>
       <h2>Why +1 and −1?</h2>
       <p>
@@ -67,8 +66,8 @@ function English() {
       <p>
         There are no accounts. A cookie holds a random ID so the site knows which matchup you’re on.
         To limit vote stuffing, votes are stored with a scrambled form of your IP address that
-        changes daily. The address itself is never stored. Vercel BotID also checks that votes come
-        from a real browser. Vercel Web Analytics counts page visits anonymously.
+        changes daily. The address itself is never stored. Vercel, which hosts the site, also checks
+        votes for bots, and Vercel Web Analytics counts page visits anonymously.
       </p>
       <h2>Not affiliated with any school</h2>
       <p>
@@ -94,7 +93,7 @@ function Chinese() {
       </p>
       <p>
         每人 24 小时内可以投 {DAILY_LIMIT}{" "}
-        组，跳过也算一组。刷新页面不会换学校。同一个网络一天内票数过多时，超出的部分不计入榜单；快得不像真人在选的票也不计入。
+        组，跳过也算一组。刷新页面不会换学校。看起来像刷票的不计入榜单。
       </p>
       <h2>为什么用 +1 和 −1</h2>
       <p>
@@ -108,7 +107,7 @@ function Chinese() {
       <h2>隐私</h2>
       <p>
         不用注册。浏览器里会存一个随机编号，用来记录你投到哪一组。为了防刷票，会保存 IP
-        的散列值，每天更换，不保存 IP 原文；投票时还会由 Vercel BotID 检查是不是真的浏览器。访问量由 Vercel Web Analytics 匿名统计。
+        的散列值，每天更换，不保存 IP 原文；投票时，托管本站的 Vercel 还会检查是不是机器人。访问量由 Vercel Web Analytics 匿名统计。
       </p>
       <h2>跟学校的关系</h2>
       <p>本站跟榜上的任何学校都没有关系，也没有得到它们的认可。校名只用来指明是哪所学校，颜色只是接近校色。</p>
