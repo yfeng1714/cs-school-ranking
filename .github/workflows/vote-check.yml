@@ -1,4 +1,8 @@
-# 每小时看一次网站和投票是否正常。不正常就让这次运行失败，GitHub 会发邮件。
+# 每小时看一次网站和投票是否正常。不正常就让这次运行失败，GitHub 会发通知。
+#
+# GitHub 的定时经常漏跑，所以不靠它准点：一次运行里排了 12 次检查，
+# 每次之前由 hourly 环境的等待计时器隔开 60 分钟（等待时不占机器）。
+# 后面启动的运行排队，前一个结束或失败就接上。
 name: Vote check
 
 on:
@@ -7,18 +11,22 @@ on:
   workflow_dispatch:
     inputs:
       drill:
-        description: Fail on purpose to test the email
+        description: Fail on purpose to test the notification
         type: boolean
         default: false
+
+concurrency:
+  group: vote-check-${{ github.event_name }}
 
 permissions: {}
 
 jobs:
-  check:
-    name: Votes look normal
+  now:
+    name: Check now
+    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 5
-    steps:
+    steps: &check
       - name: Check the site
         env:
           DRILL: ${{ inputs.drill }}
@@ -44,3 +52,101 @@ jobs:
           done
           echo "::error::The site did not answer (last status $status)."
           exit 1
+
+  hour-1:
+    name: Hour 1
+    if: github.event_name == 'schedule'
+    environment: &hourly
+      name: hourly
+      deployment: false
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps: *check
+
+  hour-2:
+    name: Hour 2
+    needs: hour-1
+    environment: *hourly
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps: *check
+
+  hour-3:
+    name: Hour 3
+    needs: hour-2
+    environment: *hourly
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps: *check
+
+  hour-4:
+    name: Hour 4
+    needs: hour-3
+    environment: *hourly
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps: *check
+
+  hour-5:
+    name: Hour 5
+    needs: hour-4
+    environment: *hourly
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps: *check
+
+  hour-6:
+    name: Hour 6
+    needs: hour-5
+    environment: *hourly
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps: *check
+
+  hour-7:
+    name: Hour 7
+    needs: hour-6
+    environment: *hourly
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps: *check
+
+  hour-8:
+    name: Hour 8
+    needs: hour-7
+    environment: *hourly
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps: *check
+
+  hour-9:
+    name: Hour 9
+    needs: hour-8
+    environment: *hourly
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps: *check
+
+  hour-10:
+    name: Hour 10
+    needs: hour-9
+    environment: *hourly
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps: *check
+
+  hour-11:
+    name: Hour 11
+    needs: hour-10
+    environment: *hourly
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps: *check
+
+  hour-12:
+    name: Hour 12
+    needs: hour-11
+    environment: *hourly
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps: *check
