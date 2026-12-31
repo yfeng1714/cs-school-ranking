@@ -1,0 +1,46 @@
+# 每小时看一次网站和投票是否正常。不正常就让这次运行失败，GitHub 会发邮件。
+name: Vote check
+
+on:
+  schedule:
+    - cron: "23 * * * *"
+  workflow_dispatch:
+    inputs:
+      drill:
+        description: Fail on purpose to test the email
+        type: boolean
+        default: false
+
+permissions: {}
+
+jobs:
+  check:
+    name: Votes look normal
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check the site
+        env:
+          DRILL: ${{ inputs.drill }}
+          URL: https://cs-school-ranking.vercel.app/api/health
+        run: |
+          if [ "$DRILL" = "true" ]; then
+            echo "::error::This is a drill. Nothing is wrong."
+            exit 1
+          fi
+          for attempt in 1 2 3; do
+            status=$(curl -sS -m 20 -D headers -o body -w '%{http_code}' "$URL") || status=000
+            # 全站验证开着时这里也进不去，跳过这次。
+            if grep -qi '^x-vercel-mitigated: challenge' headers 2>/dev/null; then
+              echo "::notice::The site is verifying every visitor right now, so this check was skipped."
+              exit 0
+            fi
+            if [ "$status" = "200" ]; then
+              if grep -q '"ok":true' body; then echo "All good."; exit 0; fi
+              echo "::error::Votes from the last two hours look unusual."
+              exit 1
+            fi
+            sleep 20
+          done
+          echo "::error::The site did not answer (last status $status)."
+          exit 1

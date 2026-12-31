@@ -17,6 +17,7 @@ import {
   randomPair,
   type Choice,
 } from "@/lib/voting";
+import { looksUnusual, parseAlertRule } from "@/lib/watch";
 
 let pg: PGlite;
 let db: Db;
@@ -208,6 +209,51 @@ describe("投票", () => {
     );
     const ballot = (await nextBallot(db, visitor))!;
     expect(schools).toContain(ballot.left);
+  });
+});
+
+describe("异常提醒", () => {
+  const rule = parseAlertRule("20,15,0.5,0.4")!;
+
+  /** 每个访客各投一次：winners 是选中的学校，空的算跳过。 */
+  async function fill(winners: (string | null)[], ago = "10 minutes") {
+    for (const winner of winners) {
+      const left = winner ?? "mit";
+      await pg.query(
+        `insert into ballot (visitor, left_school, right_school, choice, voted_at, counted)
+         values ($1, $2, $3, $4, now() - $5::interval, false)`,
+        [people[(seat += 1) % people.length], left, left === "cmu" ? "mit" : "cmu", winner ? "left" : "skip", ago],
+      );
+    }
+  }
+  const people = Array.from({ length: 10 }, () => randomUUID());
+  let seat = 0;
+  const spread = schools.slice(0, 10).map((school) => school.slug);
+
+  it("没人投或平常的投票不提醒", async () => {
+    expect(await looksUnusual(db, rule)).toBe(false);
+    await fill([...spread, ...spread, ...spread, null, null]);
+    expect(await looksUnusual(db, rule)).toBe(false);
+  });
+
+  it("跳过太多，或票集中在一所学校，会提醒", async () => {
+    await fill([...spread, ...Array<null>(15).fill(null)]);
+    expect(await looksUnusual(db, rule)).toBe(true);
+    await pg.exec("truncate ballot");
+    await fill([...spread, ...Array<string>(12).fill("mit")]);
+    expect(await looksUnusual(db, rule)).toBe(true);
+  });
+
+  it("人数暴涨会提醒，两小时前的不算", async () => {
+    for (let i = 0; i < 15; i += 1) await vote(randomUUID(), "left");
+    expect(await looksUnusual(db, rule)).toBe(true);
+    await pg.exec("update ballot set voted_at = now() - interval '3 hours' where voted_at is not null");
+    expect(await looksUnusual(db, rule)).toBe(false);
+  });
+
+  it("没设数值就不启用，格式不对直接报错", () => {
+    expect(parseAlertRule("")).toBeNull();
+    expect(() => parseAlertRule("1,2,3")).toThrow();
   });
 });
 
