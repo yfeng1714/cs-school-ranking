@@ -1,3 +1,5 @@
+import { checkBotId } from "botid/server";
+
 import { getDb } from "@/lib/db";
 import { getIpKey, getVisitor } from "@/lib/visitor";
 import { castVote, nextBallot, type Choice } from "@/lib/voting";
@@ -15,6 +17,10 @@ export async function POST(request: Request): Promise<Response> {
     return Response.json({ error: "bad_request" }, { status: 400 });
   }
   const { ballotId, choice } = body as { ballotId?: unknown; choice?: unknown };
+
+  // 挡在数据库前面：脚本换着 IP 刷时，既不进榜单，也不占存储。本地开发一律放行。
+  const { isBot } = await checkBotId();
+  if (isBot) return Response.json({ error: "bot" }, { status: 403 });
 
   const [db, visitor] = await Promise.all([getDb(), getVisitor()]);
   if (ballotId === undefined) {

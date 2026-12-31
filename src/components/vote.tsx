@@ -14,12 +14,15 @@ type State =
   | { kind: "choosing"; ballot: Ballot }
   | { kind: "result"; ballot: Ballot; result: VoteResult; next: Ballot | null }
   | { kind: "done" }
-  | { kind: "error" };
+  | { kind: "error"; blocked: boolean };
 
 interface Reply {
   result: VoteResult | null;
   next: Ballot | null;
 }
+
+/** 没通过机器人检测。多半是脚本，也可能是广告拦截插件挡住了验证。 */
+class Blocked extends Error {}
 
 async function post(body: { ballotId?: string; choice?: Choice }): Promise<Reply> {
   const response = await fetch("/api/ballot", {
@@ -27,6 +30,7 @@ async function post(body: { ballotId?: string; choice?: Choice }): Promise<Reply
     headers: { "content-type": "application/json" },
     method: "POST",
   });
+  if (response.status === 403) throw new Blocked();
   if (!response.ok) throw new Error(`HTTP ${response.status}`);
   return (await response.json()) as Reply;
 }
@@ -60,8 +64,8 @@ function Matchup({ lang }: { lang: Lang }) {
           ? { kind: "result", ballot, next, result }
           : show(next),
       );
-    } catch {
-      setState({ kind: "error" });
+    } catch (error) {
+      setState({ kind: "error", blocked: error instanceof Blocked });
     } finally {
       busy.current = false;
     }
@@ -96,7 +100,7 @@ function Matchup({ lang }: { lang: Lang }) {
   if (state.kind === "error") {
     return (
       <div className="notice" role="alert">
-        <p>{t.error}</p>
+        <p>{state.blocked ? t.blocked : t.error}</p>
         <button className="button" onClick={() => void send(null)} type="button">
           {t.retry}
         </button>

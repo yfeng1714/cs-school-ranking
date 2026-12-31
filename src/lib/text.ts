@@ -11,6 +11,8 @@ const en = {
   or: "or",
   loading: "Drawing two schools…",
   error: "Couldn’t connect. Your last vote may not have been saved.",
+  blocked:
+    "Couldn’t confirm you’re not a bot. Reload the page, and turn off your ad blocker here if it keeps happening.",
   retry: "Try again",
   done: "That’s all your votes for today. Come back tomorrow.",
   seeRanking: "See the ranking",
@@ -43,6 +45,7 @@ const zh: Omit<typeof en, "description"> = {
   or: "还是",
   loading: "正在抽学校…",
   error: "没连上，刚才那一票可能没记上。",
+  blocked: "没能确认你不是机器人。刷新一下页面；还不行的话，在这个网站关掉广告拦截插件。",
   retry: "再试一次",
   done: "今天的票投完了，明天再来。",
   seeRanking: "去看榜单",

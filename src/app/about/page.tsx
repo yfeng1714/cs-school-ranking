@@ -67,8 +67,8 @@ function English() {
       <p>
         There are no accounts. A cookie holds a random ID so the site knows which matchup you’re on.
         To limit vote stuffing, votes are stored with a scrambled form of your IP address that
-        changes daily. The address itself is never stored. Vercel Web Analytics counts page visits
-        anonymously.
+        changes daily. The address itself is never stored. Vercel BotID also checks that votes come
+        from a real browser. Vercel Web Analytics counts page visits anonymously.
       </p>
       <h2>Not affiliated with any school</h2>
       <p>
@@ -108,7 +108,7 @@ function Chinese() {
       <h2>隐私</h2>
       <p>
         不用注册。浏览器里会存一个随机编号，用来记录你投到哪一组。为了防刷票，会保存 IP
-        的散列值，每天更换，不保存 IP 原文。访问量由 Vercel Web Analytics 匿名统计。
+        的散列值，每天更换，不保存 IP 原文；投票时还会由 Vercel BotID 检查是不是真的浏览器。访问量由 Vercel Web Analytics 匿名统计。
       </p>
       <h2>跟学校的关系</h2>
       <p>本站跟榜上的任何学校都没有关系，也没有得到它们的认可。校名只用来指明是哪所学校，颜色只是接近校色。</p>
