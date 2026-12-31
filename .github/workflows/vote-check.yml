@@ -14,16 +14,20 @@ on:
         description: Fail on purpose to test the notification
         type: boolean
         default: false
+      watch:
+        description: Start the hourly checks now instead of checking once
+        type: boolean
+        default: false
 
 concurrency:
-  group: vote-check-${{ github.event_name }}
+  group: vote-check-${{ (github.event_name == 'schedule' || inputs.watch) && 'hourly' || 'now' }}
 
 permissions: {}
 
 jobs:
   now:
     name: Check now
-    if: github.event_name == 'workflow_dispatch'
+    if: github.event_name == 'workflow_dispatch' && !inputs.watch
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps: &check
@@ -55,7 +59,7 @@ jobs:
 
   hour-1:
     name: Hour 1
-    if: github.event_name == 'schedule'
+    if: github.event_name == 'schedule' || inputs.watch
     environment: &hourly
       name: hourly
       deployment: false
