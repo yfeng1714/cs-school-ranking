@@ -6,7 +6,7 @@ import { findSchool, schools, type School } from "./schools";
 /** 每个访客 24 小时内能投多少组，跳过也算。 */
 export const DAILY_LIMIT = 100;
 /** 同一网络 24 小时内计入榜单的上限，跳过也算。留了几个人的量，因为室友会共用一个 IP。 */
-export const IP_DAILY_LIMIT = 500;
+export const IP_DAILY_LIMIT = 325;
 /** 从发出一组到选定，短于这个秒数的不计入。 */
 export const MIN_SECONDS = 0.5;
 
