@@ -5,14 +5,27 @@ import { findSchool, schools, type School } from "./schools";
 
 /** 每个访客 24 小时内能投多少组，跳过也算。 */
 export const DAILY_LIMIT = 100;
-/**
- * 同一网络 24 小时内计入榜单的上限，跳过也算。
- * 访客靠 cookie 认，清掉就能再投 100 组，真正拦住换身份的是这一条。
- * 留了五个人的量，因为室友会共用一个 IP。
- */
+/** 同一网络 24 小时内计入榜单的上限，跳过也算。留了几个人的量，因为室友会共用一个 IP。 */
 export const IP_DAILY_LIMIT = 500;
-/** 从发出一组到选定，短于这个秒数的不计入。首日两万多票里，真人几乎没有快过 0.5 秒的，脚本是 0.1–0.3 秒。 */
+/** 从发出一组到选定，短于这个秒数的不计入。 */
 export const MIN_SECONDS = 0.5;
+
+/** 整体看像脚本的访客：操作够多、跳过占比高，而且几乎没有慢下来想的时候。 */
+export interface SpamRule {
+  minActions: number;
+  minSkipShare: number;
+  slowSeconds: number;
+  maxSlowShare: number;
+}
+
+/** 数值放在环境变量 SPAM_RULE 里，按上面的顺序用逗号隔开。没填就不启用，填错就报错。 */
+export function parseSpamRule(value: string | undefined): SpamRule | null {
+  if (!value) return null;
+  const parts = value.split(",").map(Number);
+  if (parts.length !== 4 || !parts.every((part) => part > 0)) throw new Error("SPAM_RULE 格式不对");
+  const [minActions, minSkipShare, slowSeconds, maxSlowShare] = parts as [number, number, number, number];
+  return { minActions, minSkipShare, slowSeconds, maxSlowShare };
+}
 
 export type Choice = "left" | "right" | "skip";
 
@@ -93,6 +106,7 @@ export async function nextBallot(db: Db, visitor: string): Promise<Ballot | null
 export async function castVote(
   db: Db,
   input: { ballotId: string; choice: Choice; ipKey: string | null; visitor: string },
+  spamRule: SpamRule | null = null,
 ): Promise<VoteResult | null> {
   const [vote] = await db.query<{ left_school: string; right_school: string; counted: boolean }>(
     `update ballot set
@@ -109,6 +123,7 @@ export async function castVote(
     [input.ballotId, input.visitor, input.choice, input.ipKey, IP_DAILY_LIMIT, MIN_SECONDS],
   );
   if (!vote) return null;
+  if (spamRule) await discountSpam(db, input.visitor, spamRule);
 
   const [pair] = await db.query<{ left_votes: number; right_votes: number }>(
     `select
@@ -125,6 +140,24 @@ export async function castVote(
     leftVotes: pair?.left_votes ?? 0,
     rightVotes: pair?.right_votes ?? 0,
   };
+}
+
+/** 访客最近 24 小时的操作整体像脚本时，把这些票都标成不计入，不删行。 */
+async function discountSpam(db: Db, visitor: string, rule: SpamRule): Promise<void> {
+  await db.query(
+    `with recent as (
+       select id, choice, voted_at - created_at as took from ballot
+       where visitor = $1 and voted_at > now() - interval '24 hours'
+     ), verdict as (
+       select count(*) >= $2::int
+         and avg((choice = 'skip')::int) >= $3::numeric
+         and avg((took > make_interval(secs => $4))::int) <= $5::numeric as spam
+       from recent
+     )
+     update ballot set counted = false
+     where counted and id in (select id from recent) and (select spam from verdict)`,
+    [visitor, rule.minActions, rule.minSkipShare, rule.slowSeconds, rule.maxSlowShare],
+  );
 }
 
 /** 被选中 +1，没被选中 −1，跳过不变。同分同名次，同分内按胜率，再按校名。 */

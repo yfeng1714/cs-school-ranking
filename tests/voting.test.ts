@@ -13,6 +13,7 @@ import {
   getStandings,
   IP_DAILY_LIMIT,
   nextBallot,
+  parseSpamRule,
   randomPair,
   type Choice,
 } from "@/lib/voting";
@@ -150,6 +151,53 @@ describe("投票", () => {
     expect(await instant("left")).toBe(false);
     expect(await instant("skip")).toBe(true);
     expect((await getStandings(db)).votes).toBe(0);
+  });
+
+  describe("像脚本的访客", () => {
+    const rule = parseSpamRule("10,0.5,3,0.1");
+
+    /** 先放 9 次操作，再投第 10 票，返回这个访客计入榜单的票数。 */
+    async function countedAfter(skips: number, seconds: number, spamRule = rule) {
+      const visitor = randomUUID();
+      await pg.query(
+        `insert into ballot (visitor, left_school, right_school, choice, created_at, voted_at)
+         select $1, 'mit', 'cmu', case when n <= $2::int then 'skip' else 'left' end,
+           now() - make_interval(secs => 60 + $3::float), now() - interval '60 seconds'
+         from generate_series(1, 9) n`,
+        [visitor, skips, seconds],
+      );
+      const ballot = (await nextBallot(db, visitor))!;
+      await pg.query(`update ballot set created_at = now() - interval '1 second' where id = $1`, [ballot.id]);
+      const vote = { ballotId: ballot.id, choice: "left" as const, ipKey: null, visitor };
+      await castVote(db, vote, spamRule);
+      const { rows } = await pg.query<{ votes: number }>(
+        `select count(*)::int as votes from ballot where visitor = $1 and counted and choice <> 'skip'`,
+        [visitor],
+      );
+      return rows[0]!.votes;
+    }
+
+    it("跳得多又一直很快，之前的票也一起不计入", async () => {
+      expect(await countedAfter(7, 1)).toBe(0);
+    });
+
+    it("只是跳得多，或者只是投得快，照常计入", async () => {
+      expect(await countedAfter(7, 5)).toBe(3);
+      expect(await countedAfter(2, 1)).toBe(8);
+    });
+
+    it("没设数值就不启用，格式不对直接报错", async () => {
+      expect(await countedAfter(7, 1, parseSpamRule(undefined))).toBe(3);
+      expect(() => parseSpamRule("10,0.5")).toThrow();
+      expect(() => parseSpamRule("10,abc,3,0.1")).toThrow();
+    });
+
+    it("不影响别的访客", async () => {
+      const { result } = await vote(randomUUID(), "left");
+      expect(result!.counted).toBe(true);
+      await countedAfter(7, 1);
+      expect((await getStandings(db)).votes).toBe(1);
+    });
   });
 
   it("学校从名单删掉后，旧的那组会换掉", async () => {

@@ -2,9 +2,10 @@ import { checkBotId } from "botid/server";
 
 import { getDb } from "@/lib/db";
 import { getIpKey, getVisitor } from "@/lib/visitor";
-import { castVote, nextBallot, type Choice } from "@/lib/voting";
+import { castVote, nextBallot, parseSpamRule, type Choice } from "@/lib/voting";
 
 const CHOICES: readonly unknown[] = ["left", "right", "skip"];
+const SPAM_RULE = parseSpamRule(process.env.SPAM_RULE);
 const UUID = /^[0-9a-f-]{36}$/;
 
 /** 不带内容：取当前这一组。带 ballotId 和 choice：投票，并顺便拿到下一组。 */
@@ -18,7 +19,7 @@ export async function POST(request: Request): Promise<Response> {
   }
   const { ballotId, choice } = body as { ballotId?: unknown; choice?: unknown };
 
-  // 挡在数据库前面：脚本换着 IP 刷时，既不进榜单，也不占存储。本地开发一律放行。
+  // 挡在数据库前面。本地开发一律放行。
   const { isBot } = await checkBotId();
   if (isBot) return Response.json({ error: "bot" }, { status: 403 });
 
@@ -30,12 +31,8 @@ export async function POST(request: Request): Promise<Response> {
     return Response.json({ error: "bad_request" }, { status: 400 });
   }
 
-  const result = await castVote(db, {
-    ballotId,
-    choice: choice as Choice,
-    ipKey: await getIpKey(),
-    visitor,
-  });
+  const vote = { ballotId, choice: choice as Choice, ipKey: await getIpKey(), visitor };
+  const result = await castVote(db, vote, SPAM_RULE);
   // result 为 null 多半是在另一个标签页投过了，直接给下一组。
   return Response.json({ result, next: await nextBallot(db, visitor) });
 }
