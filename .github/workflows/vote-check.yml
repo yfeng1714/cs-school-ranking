@@ -2,7 +2,7 @@
 #
 # GitHub 的定时经常漏跑，所以不靠它准点：一次运行里排了 12 次检查，
 # 每次之前由 hourly 环境的等待计时器隔开 60 分钟（等待时不占机器）。
-# 后面启动的运行排队，前一个结束或失败就接上。
+# 后面启动的运行都排着队，前一个结束或失败就接上一个，所以失败后不会断档。
 name: Vote check
 
 on:
@@ -21,6 +21,7 @@ on:
 
 concurrency:
   group: vote-check-${{ (github.event_name == 'schedule' || inputs.watch) && 'hourly' || 'now' }}
+  queue: max
 
 permissions: {}
 
