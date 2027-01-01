@@ -9,10 +9,12 @@ import { schools } from "@/lib/schools";
 import {
   castVote,
   DAILY_LIMIT,
+  findPause,
   getRecords,
   getStandings,
   IP_DAILY_LIMIT,
   nextBallot,
+  PAUSE_NETWORK_AT,
   parseSpamRule,
   randomPair,
   type Choice,
@@ -198,6 +200,42 @@ describe("投票", () => {
       expect(result!.counted).toBe(true);
       await countedAfter(7, 1);
       expect((await getStandings(db)).votes).toBe(1);
+    });
+  });
+
+  describe("暂停投票", () => {
+    const rule = parseSpamRule("10,0.5,3,0.1")!;
+
+    /** 一个访客在某个网络上操作 10 次，每次用 seconds 秒。 */
+    async function act(ipKey: string, seconds: number, ago = "1 hour") {
+      const visitor = randomUUID();
+      await pg.query(
+        `insert into ballot (visitor, left_school, right_school, choice, created_at, voted_at, ip_key)
+         select $1, 'mit', 'cmu', 'skip', now() - $4::interval - make_interval(secs => $3::float),
+           now() - $4::interval, $2 from generate_series(1, 10)`,
+        [visitor, ipKey, seconds, ago],
+      );
+      return visitor;
+    }
+    const pause = (visitor: string, ...ipKeys: string[]) => findPause(db, { ipKeys, visitor }, rule);
+
+    it("像脚本的访客自己停，同网络只有一个时不连累别人", async () => {
+      const script = await act("dorm", 1);
+      expect(await pause(script, "dorm")).toBe(script);
+      expect(await pause(script)).toBe(script);
+      expect(await pause(randomUUID(), "dorm")).toBeNull();
+    });
+
+    it("换身份接着刷，整个网络都停，昨天的散列也认", async () => {
+      for (let i = 0; i < PAUSE_NETWORK_AT; i += 1) await act("yesterday", 1);
+      expect(await pause(randomUUID(), "today", "yesterday")).toBe("today");
+      expect(await pause(randomUUID(), "home")).toBeNull();
+    });
+
+    it("正常投的人再多也不停，过了 24 小时就解除", async () => {
+      for (let i = 0; i < 5; i += 1) await act("campus", 5);
+      for (let i = 0; i < 5; i += 1) await act("campus", 1, "25 hours");
+      expect(await pause(randomUUID(), "campus")).toBeNull();
     });
   });
 

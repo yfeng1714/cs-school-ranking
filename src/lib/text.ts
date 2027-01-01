@@ -13,6 +13,8 @@ const en = {
   error: "Couldn’t connect. Your last vote may not have been saved.",
   blocked:
     "Couldn’t confirm you’re not a bot. Reload the page, and turn off your ad blocker here if it keeps happening.",
+  paused:
+    "Easy there. Votes from this browser or network look automated, so voting is paused here for up to 24 hours. If that’s a mistake, sorry! Please come back tomorrow.",
   retry: "Try again",
   done: "That’s all your votes for today. Come back tomorrow.",
   seeRanking: "See the ranking",
@@ -46,6 +48,7 @@ const zh: Omit<typeof en, "description"> = {
   loading: "正在抽学校…",
   error: "没连上，刚才那一票可能没记上。",
   blocked: "没能确认你不是机器人。刷新一下页面；还不行的话，在这个网站关掉广告拦截插件。",
+  paused: "歇会儿吧。这个浏览器或网络投得像脚本，所以暂停投票，最多 24 小时。要是误会了，抱歉，明天再来。",
   retry: "再试一次",
   done: "今天的票投完了，明天再来。",
   seeRanking: "去看榜单",

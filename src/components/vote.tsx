@@ -14,7 +14,7 @@ type State =
   | { kind: "choosing"; ballot: Ballot }
   | { kind: "result"; ballot: Ballot; result: VoteResult; next: Ballot | null }
   | { kind: "done" }
-  | { kind: "error"; blocked: boolean };
+  | { kind: "error"; reason: "blocked" | "error" | "paused" };
 
 interface Reply {
   result: VoteResult | null;
@@ -24,6 +24,9 @@ interface Reply {
 /** 没通过机器人检测。多半是脚本，也可能是广告拦截插件挡住了验证。 */
 class Blocked extends Error {}
 
+/** 这个浏览器或网络刷得像脚本，暂停投票。 */
+class Paused extends Error {}
+
 async function post(body: { ballotId?: string; choice?: Choice }): Promise<Reply> {
   const response = await fetch("/api/ballot", {
     body: JSON.stringify(body),
@@ -31,6 +34,7 @@ async function post(body: { ballotId?: string; choice?: Choice }): Promise<Reply
     method: "POST",
   });
   if (response.status === 403) throw new Blocked();
+  if (response.status === 429) throw new Paused();
   if (!response.ok) throw new Error(`HTTP ${response.status}`);
   return (await response.json()) as Reply;
 }
@@ -65,7 +69,9 @@ function Matchup({ lang }: { lang: Lang }) {
           : show(next),
       );
     } catch (error) {
-      setState({ kind: "error", blocked: error instanceof Blocked });
+      const reason =
+        error instanceof Paused ? "paused" : error instanceof Blocked ? "blocked" : "error";
+      setState({ kind: "error", reason });
     } finally {
       busy.current = false;
     }
@@ -100,10 +106,16 @@ function Matchup({ lang }: { lang: Lang }) {
   if (state.kind === "error") {
     return (
       <div className="notice" role="alert">
-        <p>{state.blocked ? t.blocked : t.error}</p>
-        <button className="button" onClick={() => void send(null)} type="button">
-          {t.retry}
-        </button>
+        <p>{t[state.reason]}</p>
+        {state.reason === "paused" ? (
+          <Link className="button" href="/ranking">
+            {t.seeRanking}
+          </Link>
+        ) : (
+          <button className="button" onClick={() => void send(null)} type="button">
+            {t.retry}
+          </button>
+        )}
       </div>
     );
   }

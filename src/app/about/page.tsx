@@ -64,10 +64,9 @@ function English() {
       </p>
       <h2>Privacy</h2>
       <p>
-        There are no accounts. A cookie holds a random ID so the site knows which matchup you’re on.
-        To limit vote stuffing, votes are stored with a scrambled form of your IP address that
-        changes daily. The address itself is never stored. Vercel, which hosts the site, also checks
-        votes for bots, and Vercel Web Analytics counts page visits anonymously.
+        No accounts, names or emails. Votes are stored with a random ID from a cookie and a
+        scrambled code made from your IP address that changes daily, never the address itself. Page
+        visits are counted anonymously.
       </p>
       <h2>Not affiliated with any school</h2>
       <p>
@@ -106,8 +105,8 @@ function Chinese() {
       </p>
       <h2>隐私</h2>
       <p>
-        不用注册。浏览器里会存一个随机编号，用来记录你投到哪一组。为了防刷票，会保存 IP
-        的散列值，每天更换，不保存 IP 原文；投票时，托管本站的 Vercel 还会检查是不是机器人。访问量由 Vercel Web Analytics 匿名统计。
+        不用注册，也不问姓名和邮箱。投票时会存一个 cookie 里的随机编号，和一段由 IP
+        换算出来、每天更换的代码，不存 IP 原文。访问量只做匿名统计。
       </p>
       <h2>跟学校的关系</h2>
       <p>本站跟榜上的任何学校都没有关系，也没有得到它们的认可。校名只用来指明是哪所学校，颜色只是接近校色。</p>

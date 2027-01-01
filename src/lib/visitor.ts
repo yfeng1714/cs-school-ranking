@@ -22,14 +22,15 @@ export async function getVisitor(): Promise<string> {
   return visitor;
 }
 
-/** 不存 IP 原文，只存每天换一次的散列，用来限制同一网络的票数。 */
-export async function getIpKey(): Promise<string | null> {
+/** 不存 IP 原文，只存每天换一次的散列，用来限制同一网络的票数。返回今天和昨天的，认不出网络时是空的。 */
+export async function getIpKeys(): Promise<string[]> {
   // x-real-ip 由 Vercel 写入，访客伪造不了。换托管平台时要重新确认这一点。
   const ip = (await headers()).get("x-real-ip");
-  if (!ip) return null;
   // 直接拿数据库连接串当密钥：只有服务器知道，也省得多配一个变量。
   const secret = process.env.DATABASE_URL;
-  if (!secret) return null;
-  const day = new Date().toISOString().slice(0, 10);
-  return createHmac("sha256", secret).update(`${day}|${ip}`).digest("base64url");
+  if (!ip || !secret) return [];
+  return [0, 1].map((daysAgo) => {
+    const day = new Date(Date.now() - daysAgo * 86_400_000).toISOString().slice(0, 10);
+    return createHmac("sha256", secret).update(`${day}|${ip}`).digest("base64url");
+  });
 }

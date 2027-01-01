@@ -7,6 +7,8 @@ import { findSchool, schools, type School } from "./schools";
 export const DAILY_LIMIT = 100;
 /** 同一网络 24 小时内计入榜单的上限，跳过也算。留了几个人的量，因为室友会共用一个 IP。 */
 export const IP_DAILY_LIMIT = 325;
+/** 同一网络 24 小时内有这么多个访客像脚本，整个网络就暂停投票。只有一个时可能是误判，只停那一个人。 */
+export const PAUSE_NETWORK_AT = 2;
 /** 从发出一组到选定，短于这个秒数的不计入。 */
 export const MIN_SECONDS = 0.5;
 
@@ -142,21 +144,47 @@ export async function castVote(
   };
 }
 
+/** 一个访客的操作整体像不像脚本，前四个参数是 SpamRule。 */
+const LOOKS_AUTOMATED = `count(*) >= $1::int
+  and avg((choice = 'skip')::int) >= $2::numeric
+  and avg((voted_at - created_at > make_interval(secs => $3))::int) <= $4::numeric`;
+
+const ruleParams = (rule: SpamRule) => [
+  rule.minActions,
+  rule.minSkipShare,
+  rule.slowSeconds,
+  rule.maxSlowShare,
+];
+
+/**
+ * 像脚本的访客暂停投票，换身份接着刷的就整个网络暂停。返回该暂停的是谁（访客编号或 ipKeys[0]），没事返回 null。
+ * 暂停期间没有新操作，所以最多 24 小时后自己解除。
+ */
+export async function findPause(
+  db: Db,
+  input: { ipKeys: string[]; visitor: string },
+  rule: SpamRule,
+): Promise<string | null> {
+  const flagged = await db.query<{ visitor: string }>(
+    `select visitor from ballot
+     where voted_at > now() - interval '24 hours' and (visitor = $5 or ip_key = any($6))
+     group by visitor having ${LOOKS_AUTOMATED}`,
+    [...ruleParams(rule), input.visitor, input.ipKeys],
+  );
+  const others = flagged.filter((row) => row.visitor !== input.visitor).length;
+  if (others >= PAUSE_NETWORK_AT) return input.ipKeys[0]!;
+  return others < flagged.length ? input.visitor : null;
+}
+
 /** 访客最近 24 小时的操作整体像脚本时，把这些票都标成不计入，不删行。 */
 async function discountSpam(db: Db, visitor: string, rule: SpamRule): Promise<void> {
   await db.query(
-    `with recent as (
-       select id, choice, voted_at - created_at as took from ballot
-       where visitor = $1 and voted_at > now() - interval '24 hours'
-     ), verdict as (
-       select count(*) >= $2::int
-         and avg((choice = 'skip')::int) >= $3::numeric
-         and avg((took > make_interval(secs => $4))::int) <= $5::numeric as spam
-       from recent
-     )
-     update ballot set counted = false
-     where counted and id in (select id from recent) and (select spam from verdict)`,
-    [visitor, rule.minActions, rule.minSkipShare, rule.slowSeconds, rule.maxSlowShare],
+    `update ballot set counted = false
+     where counted and visitor = $5 and voted_at > now() - interval '24 hours' and (
+       select ${LOOKS_AUTOMATED} from ballot
+       where visitor = $5 and voted_at > now() - interval '24 hours'
+     )`,
+    [...ruleParams(rule), visitor],
   );
 }
 
